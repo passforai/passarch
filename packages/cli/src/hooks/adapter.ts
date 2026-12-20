@@ -40,6 +40,22 @@ function parseMcpToolIdentity(rawToolName: string, defaultServer: string): {
   return { serverName: defaultServer, toolName: rawToolName, isBuiltin: true };
 }
 
+function extractNormalizedFilePath(
+  input: Record<string, unknown>,
+  fallback?: Record<string, unknown>,
+): string | undefined {
+  for (const src of [input, fallback]) {
+    if (!src) continue;
+    for (const key of ['file_path', 'path', 'filePath']) {
+      const val = src[key];
+      if (typeof val === 'string' && val.trim().length > 0) {
+        return val;
+      }
+    }
+  }
+  return undefined;
+}
+
 function extractTextFromResponse(resp: unknown): string {
   if (typeof resp === 'string') return resp;
   if (!resp || typeof resp !== 'object') return '';
@@ -75,12 +91,7 @@ export async function handleClaudeCodeHookPayload(
 
   if (eventName === 'PostToolUse') {
     const contentText = extractTextFromResponse(payload.tool_response ?? payload.tool_output ?? '');
-    const filePath =
-      typeof toolInput.file_path === 'string'
-        ? toolInput.file_path
-        : typeof toolInput.path === 'string'
-          ? toolInput.path
-          : undefined;
+    const filePath = extractNormalizedFilePath(toolInput, payload);
 
     await withSessionState(sessionId, async (state) => {
       await recordToolResult(
@@ -190,9 +201,10 @@ export async function handleCursorHookPayload(
   if (hookName === 'beforeShellExecution' || typeof payload.command === 'string') {
     toolName = 'Bash';
     toolInput = { command: String(payload.command ?? '') };
-  } else if (hookName === 'beforeReadFile' || typeof payload.file_path === 'string') {
+  } else if (hookName === 'beforeReadFile' || typeof payload.file_path === 'string' || typeof payload.path === 'string') {
+    const fp = extractNormalizedFilePath(payload);
     toolName = 'read_file';
-    toolInput = { file_path: String(payload.file_path ?? '') };
+    toolInput = { file_path: fp ?? '' };
   } else {
     serverName = typeof payload.server_name === 'string' ? payload.server_name : 'cursor-mcp';
     toolName = typeof payload.tool_name === 'string' ? payload.tool_name : 'mcp_call';
@@ -204,6 +216,7 @@ export async function handleCursorHookPayload(
 
   if (hookName === 'afterMCPExecution' || hookName === 'afterFileEdit') {
     const contentText = extractTextFromResponse(payload.result_json ?? payload.tool_output ?? '');
+    const filePath = extractNormalizedFilePath(toolInput, payload);
     await withSessionState(sessionId, async (state) => {
       await recordToolResult(
         state,
@@ -212,7 +225,7 @@ export async function handleCursorHookPayload(
           serverName,
           toolName,
           contentText,
-          filePath: typeof toolInput.file_path === 'string' ? toolInput.file_path : undefined,
+          filePath,
           isBuiltinClientTool: serverName === 'cursor',
         },
         config,
@@ -291,15 +304,19 @@ export function installHooksConfig(options: {
   mode: GuardMode;
   scope: 'project' | 'user';
   cwd?: string;
+  configPath?: string;
+  dryRun?: boolean;
   passarchCommand?: string;
-}): { configPath: string; snippet: Record<string, unknown> } {
+}): { configPath: string; snippet: Record<string, unknown>; dryRun: boolean } {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   // Never emit unpinned `npx @passforai/passarch` (respects MCP04, P1-8)
   const cmdBase = options.passarchCommand ?? 'passarch';
+  const dryRun = Boolean(options.dryRun);
 
   if (options.client === 'claude-code') {
-    const targetPath =
-      options.scope === 'user'
+    const targetPath = options.configPath
+      ? path.resolve(cwd, options.configPath)
+      : options.scope === 'user'
         ? path.join(os.homedir(), '.claude', 'settings.json')
         : path.join(cwd, '.claude', 'settings.json');
     const existing = fs.existsSync(targetPath)
@@ -326,14 +343,17 @@ export function installHooksConfig(options: {
     hooks.PostToolUse = mergeHookList(hooks.PostToolUse, postEntry);
     const updated = { ...existing, hooks };
 
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    fs.writeFileSync(targetPath, JSON.stringify(updated, null, 2) + '\n', 'utf8');
-    return { configPath: targetPath, snippet: updated };
+    if (!dryRun) {
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.writeFileSync(targetPath, JSON.stringify(updated, null, 2) + '\n', 'utf8');
+    }
+    return { configPath: targetPath, snippet: updated, dryRun };
   }
 
   // Cursor hooks.json v1
-  const targetPath =
-    options.scope === 'user'
+  const targetPath = options.configPath
+    ? path.resolve(cwd, options.configPath)
+    : options.scope === 'user'
       ? path.join(os.homedir(), '.cursor', 'hooks.json')
       : path.join(cwd, '.cursor', 'hooks.json');
   const existing = fs.existsSync(targetPath)
@@ -354,7 +374,9 @@ export function installHooksConfig(options: {
   hooks.afterMCPExecution = mergeCursor(hooks.afterMCPExecution);
 
   const updated = { version: 1, ...existing, hooks };
-  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-  fs.writeFileSync(targetPath, JSON.stringify(updated, null, 2) + '\n', 'utf8');
-  return { configPath: targetPath, snippet: updated };
+  if (!dryRun) {
+    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+    fs.writeFileSync(targetPath, JSON.stringify(updated, null, 2) + '\n', 'utf8');
+  }
+  return { configPath: targetPath, snippet: updated, dryRun };
 }

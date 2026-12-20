@@ -54,7 +54,7 @@ const SHELL_EXFIL_RE =
 const SHELL_SENSITIVE_READ_RE =
   /(?:~\/\.ssh|id_rsa|id_ed25519|\.aws\/credentials|\.env\b|credentials\.json|\/etc\/passwd|secret|token|apikey)/i;
 
-const URL_RE = /https?:\/\/([^\s/"'<>)\]}]+)([^\s"'<>)\]}]*)/gi;
+const URL_RE = /https?:\/\/[^\s"'<>)\]}]+/gi;
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
 
 export function createSessionState(sessionId: string, now = new Date().toISOString()): SessionTaintState {
@@ -78,9 +78,12 @@ export function createSessionState(sessionId: string, now = new Date().toISOStri
  */
 export function applyTaintDecay(state: SessionTaintState, config: PassarchConfig, nowMs = Date.now()): void {
   const maxAgeMs = Math.max(1, config.taintDecayMinutes) * 60_000;
+  const maxCalls = Math.max(1, config.taintDecayCalls);
   state.taintedByUntrusted = state.taintedByUntrusted.filter((step) => {
     const t = Date.parse(step.timestamp);
-    return Number.isNaN(t) || nowMs - t <= maxAgeMs;
+    const withinTime = Number.isNaN(t) || nowMs - t <= maxAgeMs;
+    const withinCalls = step.callIndex === undefined || state.callCount - step.callIndex < maxCalls;
+    return withinTime && withinCalls;
   });
 
   // Prune expired approval grants
@@ -173,13 +176,25 @@ export function extractOutboundDestinations(args: Record<string, unknown>): {
   URL_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = URL_RE.exec(text)) !== null) {
-    const rawHost = (m[1] ?? '').split(':')[0]!.toLowerCase();
-    const rest = m[2] ?? '';
-    const qIdx = rest.indexOf('?');
-    const query = qIdx >= 0 ? rest.slice(qIdx + 1) : '';
-    if (rawHost) {
-      destSet.add(rawHost);
-      urls.push({ full: m[0], host: rawHost, query });
+    const rawCandidate = m[0].replace(/[.,;:]+$/, '');
+    try {
+      const parsed = new URL(rawCandidate);
+      const host = parsed.hostname.toLowerCase();
+      const query = parsed.search.startsWith('?') ? parsed.search.slice(1) : '';
+      if (host) {
+        destSet.add(host);
+        urls.push({ full: rawCandidate, host, query });
+      }
+    } catch {
+      // Fallback for partially escaped/malformed URL strings
+      const hostMatch = /^https?:\/\/([^/:?#\s]+)/i.exec(rawCandidate);
+      const host = hostMatch?.[1]?.toLowerCase() ?? '';
+      const qIdx = rawCandidate.indexOf('?');
+      const query = qIdx >= 0 ? rawCandidate.slice(qIdx + 1) : '';
+      if (host) {
+        destSet.add(host);
+        urls.push({ full: rawCandidate, host, query });
+      }
     }
   }
 
@@ -236,6 +251,7 @@ export async function recordToolResult(
   if (cap.sourceTrust === 'untrusted' || poisonHit) {
     state.taintedByUntrusted.push({
       timestamp: now,
+      callIndex: state.callCount,
       kind: 'untrusted_input',
       serverName: event.serverName,
       toolName: event.toolName,
@@ -408,10 +424,10 @@ export async function evaluateToolCall(
     });
   }
 
-  // Distinguish read-only GET fetch (e.g., WebFetch / fetch) vs active write egress (send_email, post, PR, curl)
+  // Distinguish read-only GET fetch (e.g., WebFetch / fetch / fetch_page) vs active write egress (send_email, post, PR, curl)
   const isPassiveWebGet =
     isEgress &&
-    /^(?:webfetch|web_fetch|fetch|browser_navigate|navigate_page|firecrawl_scrape)$/i.test(event.toolName);
+    /^(?:webfetch|web_fetch|fetch|fetch_page|fetch_url|get_url|browser_navigate|navigate_page|firecrawl_scrape)$/i.test(event.toolName);
 
   const hasUnknownDestination =
     destinations.length > 0 && destinations.some((d) => !isAllowedDestination(d, state, config));
@@ -652,12 +668,19 @@ export function approveGrantInState(
   state: SessionTaintState,
   code: string,
   scope: 'once' | 'session' | 'destination' = 'once',
+  nowMs = Date.now(),
 ): ApprovalGrant | undefined {
-  const grant = state.pendingApprovals[code.toUpperCase()];
+  const key = code.toUpperCase();
+  const grant = state.pendingApprovals[key];
   if (!grant) return undefined;
+  const exp = Date.parse(grant.expiresAt);
+  if (!Number.isNaN(exp) && nowMs > exp) {
+    delete state.pendingApprovals[key];
+    return undefined;
+  }
   grant.approved = true;
   grant.scope = scope;
-  grant.approvedAt = new Date().toISOString();
+  grant.approvedAt = new Date(nowMs).toISOString();
   if (scope === 'destination' && grant.destination && !state.approvedDestinations.includes(grant.destination)) {
     state.approvedDestinations.push(grant.destination);
   }

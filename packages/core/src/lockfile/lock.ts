@@ -39,7 +39,7 @@ export async function hashToolDefinition(tool: ToolSchemaDefinition): Promise<Lo
   };
 }
 
-export function createEmptyLockfile(passarchVersion = '1.0.0'): PassarchLockfile {
+export function createEmptyLockfile(passarchVersion = '1.0.1'): PassarchLockfile {
   return {
     lockfileVersion: 1,
     canonicalization: 'RFC8785-JCS',
@@ -77,14 +77,14 @@ export async function buildLockServerEntry(params: {
 export async function verifyServerToolsAgainstLock(
   lockEntry: LockServerEntry,
   liveTools: ToolSchemaDefinition[],
-  liveCommandMeta?: { command?: string; args?: string[]; url?: string },
+  liveCommandMeta?: { command?: string; args?: string[]; url?: string; partial?: boolean },
 ): Promise<LockVerificationResult & { driftedToolNames: string[] }> {
   const diffs: LockDiffItem[] = [];
   const driftedToolNames: string[] = [];
   let unchangedCount = 0;
 
   // Check server launch metadata drift if provided
-  if (liveCommandMeta) {
+  if (liveCommandMeta && (liveCommandMeta.command !== undefined || liveCommandMeta.args !== undefined || liveCommandMeta.url !== undefined)) {
     const expectedCmd = JSON.stringify({ c: lockEntry.command, a: lockEntry.args, u: lockEntry.url });
     const actualCmd = JSON.stringify({ c: liveCommandMeta.command, a: liveCommandMeta.args, u: liveCommandMeta.url });
     if (expectedCmd !== actualCmd) {
@@ -147,16 +147,18 @@ export async function verifyServerToolsAgainstLock(
     }
   }
 
-  for (const pinnedName of Object.keys(lockEntry.tools)) {
-    if (!liveMap.has(pinnedName)) {
-      diffs.push({
-        serverName: lockEntry.serverName,
-        toolName: pinnedName,
-        changeType: 'removed',
-        severity: 'low',
-        expectedHash: lockEntry.tools[pinnedName]!.sha256,
-        detail: `Pinned tool "${pinnedName}" is no longer exposed by server.`,
-      });
+  if (!liveCommandMeta?.partial) {
+    for (const pinnedName of Object.keys(lockEntry.tools)) {
+      if (!liveMap.has(pinnedName)) {
+        diffs.push({
+          serverName: lockEntry.serverName,
+          toolName: pinnedName,
+          changeType: 'removed',
+          severity: 'low',
+          expectedHash: lockEntry.tools[pinnedName]!.sha256,
+          detail: `Pinned tool "${pinnedName}" is no longer exposed by server.`,
+        });
+      }
     }
   }
 

@@ -4,6 +4,8 @@ import path from 'node:path';
 import {
   parseMcpConfigText,
   type ClientKind,
+  type ConfigParseIssue,
+  type ConfigParseStatus,
   type ParsedMcpServer,
   type RulesFileInput,
   type UncoveredItem,
@@ -16,6 +18,8 @@ export interface DiscoveredEnvironment {
   rulesFiles: RulesFileInput[];
   usesVsCodeInputVars: boolean;
   extraUncovered: UncoveredItem[];
+  parseErrors: ConfigParseIssue[];
+  parseStatus: ConfigParseStatus;
 }
 
 interface CandidateConfig {
@@ -107,11 +111,23 @@ export function discoverMcpEnvironment(options: {
   const clientSet = new Set<ClientKind>();
   const configFilesRead: string[] = [];
   const extraUncovered: UncoveredItem[] = [];
+  const parseErrors: ConfigParseIssue[] = [];
   let usesVsCodeInputVars = false;
 
   const candidates: CandidateConfig[] = options.explicitConfig
     ? [{ client: 'custom', filePath: path.resolve(options.explicitConfig) }]
     : getPlatformConfigCandidates(cwd, Boolean(options.ciMode));
+
+  if (options.explicitConfig) {
+    const resolvedExplicit = path.resolve(options.explicitConfig);
+    if (!fs.existsSync(resolvedExplicit)) {
+      parseErrors.push({
+        file: resolvedExplicit,
+        messageEn: `Explicit config file does not exist: ${resolvedExplicit}`,
+        messageZh: `指定的設定檔不存在：${resolvedExplicit}`,
+      });
+    }
+  }
 
   const seenFiles = new Set<string>();
   for (const cand of candidates) {
@@ -123,12 +139,20 @@ export function discoverMcpEnvironment(options: {
       const raw = fs.readFileSync(resolved, 'utf8');
       const parsed = parseMcpConfigText(raw, resolved, cand.client);
       if (parsed.usesVsCodeInputVars) usesVsCodeInputVars = true;
-      if (parsed.servers.length > 0 || options.explicitConfig) {
+      if (parsed.errors.length > 0) {
+        parseErrors.push(...parsed.errors);
+      }
+      if (parsed.servers.length > 0 || parsed.errors.length > 0 || options.explicitConfig) {
         configFilesRead.push(resolved);
         clientSet.add(cand.client);
         servers.push(...parsed.servers);
       }
-    } catch {
+    } catch (err) {
+      parseErrors.push({
+        file: resolved,
+        messageEn: `Could not read config file ${resolved}: ${(err as Error).message}`,
+        messageZh: `無法讀取設定檔 ${resolved}：${(err as Error).message}`,
+      });
       extraUncovered.push({
         category: 'unreadable-config',
         reasonEn: `Could not read config file: ${resolved}`,
@@ -149,6 +173,15 @@ export function discoverMcpEnvironment(options: {
     });
   }
 
+  const parseStatus: ConfigParseStatus =
+    parseErrors.length > 0
+      ? servers.length > 0
+        ? 'partial'
+        : 'invalid'
+      : servers.length > 0 || rulesFiles.length > 0
+        ? 'ok'
+        : 'empty';
+
   return {
     servers,
     clientsScanned: [...clientSet],
@@ -156,6 +189,8 @@ export function discoverMcpEnvironment(options: {
     rulesFiles,
     usesVsCodeInputVars,
     extraUncovered,
+    parseErrors,
+    parseStatus,
   };
 }
 
@@ -177,7 +212,15 @@ export function resolveSpawnCommand(
   const exts = hasExt ? [''] : ['.exe', '.cmd', '.bat'];
 
   let resolvedPath = command;
-  if (!path.isAbsolute(command)) {
+  if (path.isAbsolute(command) || command.includes('\\') || command.includes('/')) {
+    for (const ext of exts) {
+      const candidate = `${command}${ext}`;
+      if (fs.existsSync(candidate)) {
+        resolvedPath = candidate;
+        break;
+      }
+    }
+  } else {
     outer: for (const dir of pathDirs) {
       for (const ext of exts) {
         const candidate = path.join(dir, `${command}${ext}`);

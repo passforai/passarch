@@ -178,7 +178,17 @@ export interface UncoveredItem {
   reasonZh: string;
 }
 
-export type AuditGrade = 'A' | 'B' | 'C' | 'D' | 'F';
+export type AuditGrade = 'A' | 'B' | 'C' | 'D' | 'F' | 'N/A';
+
+export type ConfigParseStatus = 'ok' | 'partial' | 'invalid' | 'empty';
+
+export interface ConfigParseIssue {
+  file: string;
+  messageEn: string;
+  messageZh: string;
+  line?: number;
+  column?: number;
+}
 
 export interface AuditReport {
   schemaVersion: '1.0.0';
@@ -188,6 +198,8 @@ export interface AuditReport {
   owaspTaxonomyVersion: string;
   grade: AuditGrade;
   score: number; // 0..100
+  parseStatus?: ConfigParseStatus;
+  parseErrors?: ConfigParseIssue[];
   clientsScanned: ClientKind[];
   serversCount: number;
   findings: AuditFinding[];
@@ -249,6 +261,7 @@ export interface LockVerificationResult {
 
 export interface CausalStep {
   timestamp: string;
+  callIndex?: number;
   kind: 'untrusted_input' | 'sensitive_access' | 'egress_attempt' | 'code_exec_attempt' | 'rug_pull' | 'secret_leak';
   serverName: string;
   toolName: string;

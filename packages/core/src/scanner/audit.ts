@@ -7,8 +7,11 @@ import {
 } from '../graph/trifecta.js';
 import type {
   AuditFinding,
+  AuditGrade,
   AuditReport,
   ClientKind,
+  ConfigParseIssue,
+  ConfigParseStatus,
   ParsedMcpServer,
   RulesFileInput,
   UncoveredItem,
@@ -16,7 +19,7 @@ import type {
 import { poisoningHitToFinding, scanTextForPoisoning } from './poisoning.js';
 import { detectPlaintextEnvSecret, detectSecretsInText } from './secrets.js';
 
-export const PASSARCH_CORE_VERSION = '1.0.0';
+export const PASSARCH_CORE_VERSION = '1.0.1';
 export const OWASP_TAXONOMY_VERSION = 'OWASP-MCP-Top10-Draft (verified_at: 2026-12-20)';
 
 export interface StaticAuditOptions {
@@ -26,6 +29,8 @@ export interface StaticAuditOptions {
   probed?: boolean;
   extraUncovered?: UncoveredItem[];
   usesVsCodeInputVars?: boolean;
+  parseErrors?: ConfigParseIssue[];
+  parseStatus?: ConfigParseStatus;
 }
 
 const KNOWN_OAUTH_REMOTE_HOSTS = [
@@ -418,7 +423,65 @@ export async function runStaticAudit(options: StaticAuditOptions): Promise<Audit
     });
   }
 
-  const { score, grade } = computeAuditScore(findings, trifectaPaths);
+  const parseErrors = options.parseErrors ?? [];
+  for (const pe of parseErrors) {
+    findings.push({
+      id: `f-${idx++}-config-parse-error`,
+      ruleId: 'mcp09-config-parse-error',
+      owaspMcp: 'MCP09',
+      severity: 'high',
+      confidence: 'high_confidence',
+      title: `Configuration parse error in ${pe.file}`,
+      titleZh: `設定檔解析失敗：${pe.file}`,
+      detail: pe.messageEn,
+      detailZh: pe.messageZh,
+      remediation: 'Fix the malformed syntax or invalid field type and re-run `passarch audit`.',
+      remediationZh: '請修正設定檔語法或欄位型別錯誤後重新執行 `passarch audit`。',
+      location: {
+        file: pe.file,
+        startLine: pe.line ?? 1,
+        startColumn: pe.column ?? 1,
+      },
+    });
+  }
+
+  const activeServersCount = options.servers.filter((s) => !s.disabled).length;
+  const computed = computeAuditScore(findings, trifectaPaths);
+
+  const parseStatus: ConfigParseStatus =
+    options.parseStatus ??
+    (parseErrors.length > 0
+      ? options.servers.length > 0
+        ? 'partial'
+        : 'invalid'
+      : options.servers.length > 0 || (options.rulesFiles?.length ?? 0) > 0
+        ? 'ok'
+        : 'empty');
+
+  let score = computed.score;
+  let grade: AuditGrade = computed.grade;
+
+  if (parseStatus === 'invalid') {
+    score = 0;
+    grade = 'N/A';
+    uncovered.push({
+      category: 'invalid-config',
+      reasonEn: 'One or more configuration files could not be parsed cleanly; no valid security grade can be assigned.',
+      reasonZh: '設定檔存在解析錯誤，無法核發有效安全評級（評級標記為 N/A）。',
+    });
+  } else if (parseStatus === 'empty') {
+    score = 0;
+    grade = 'N/A';
+    uncovered.push({
+      category: 'no-servers-found',
+      reasonEn: 'No MCP servers or AI rules files were found in the evaluated input; grade is N/A rather than A.',
+      reasonZh: '輸入中未包含任何 MCP 伺服器或 AI Rules 檔案，評級標記為 N/A（不核發 A 級）。',
+    });
+  } else if (parseStatus === 'partial') {
+    // Cap grade on partially-parsed configs so broken JSON/TOML can never receive an A
+    score = Math.min(score, 74);
+    grade = score >= 60 ? 'C' : score >= 45 ? 'D' : 'F';
+  }
 
   const summary = {
     critical: findings.filter((f) => f.severity === 'critical').length,
@@ -436,8 +499,10 @@ export async function runStaticAudit(options: StaticAuditOptions): Promise<Audit
     owaspTaxonomyVersion: OWASP_TAXONOMY_VERSION,
     grade,
     score,
+    parseStatus,
+    ...(parseErrors.length > 0 ? { parseErrors } : {}),
     clientsScanned: options.clientsScanned,
-    serversCount: options.servers.filter((s) => !s.disabled).length,
+    serversCount: activeServersCount,
     findings,
     trifectaPaths,
     nutritionLabels,

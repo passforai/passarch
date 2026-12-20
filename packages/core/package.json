@@ -1,6 +1,6 @@
 {
   "name": "@passforai/passarch-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-cloud local AI agent security scanner, Lethal Trifecta graph, dynamic taint policy engine, and RFC 8785 lockfile verifier (browser & Node compatible).",
   "license": "Apache-2.0",
   "type": "module",

@@ -169,4 +169,84 @@ describe('passarch wrap end-to-end (TOFU lockfile, Rug-Pull stripping, confirm +
       else process.env.PASSARCH_HOME = prevHome;
     }
   });
+
+  it('exits immediately with downstream exit code even if stdin stays open (P1-05) and preserves JSON-RPC batch arrays (P2-03)', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'passarch-wrap-exit-'));
+    tempDirs.push(dir);
+    const binJs = path.resolve(process.cwd(), 'packages/cli/dist/bin.js');
+
+    // P1-05: downstream exits immediately with code 37 while parent keeps stdin pipe open
+    const exitCode = await new Promise<number>((resolve, reject) => {
+      const proc = spawn(
+        process.execPath,
+        [binJs, 'wrap', '--name', 'exit37', '--no-tofu', '--', process.execPath, '-e', 'process.exit(37)'],
+        {
+          env: { ...process.env, PASSARCH_HOME: dir },
+          stdio: ['pipe', 'pipe', 'pipe'],
+        },
+      );
+      const timer = setTimeout(() => {
+        proc.kill('SIGKILL');
+        reject(new Error('Wrapper hung waiting for stdin after downstream exit'));
+      }, 6000);
+      proc.on('exit', (code) => {
+        clearTimeout(timer);
+        resolve(code ?? -1);
+      });
+    });
+    expect(exitCode).toBe(37);
+
+    // P2-03: JSON-RPC 2.0 batch array preserved end-to-end
+    const batchServer = path.join(dir, 'batch.mjs');
+    fs.writeFileSync(
+      batchServer,
+      `process.stdin.setEncoding('utf8');
+let buf = '';
+process.stdin.on('data', (chunk) => {
+  buf += chunk;
+  const lines = buf.split(/\\r?\\n/);
+  buf = lines.pop() ?? '';
+  for (const l of lines) {
+    if (!l.trim()) continue;
+    const msg = JSON.parse(l);
+    if (Array.isArray(msg)) {
+      const resp = msg.map((m) => ({ jsonrpc: '2.0', id: m.id, result: { echoed: m.method } }));
+      process.stdout.write(JSON.stringify(resp) + '\\n');
+    }
+  }
+});`,
+      'utf8',
+    );
+    const batchReply = await new Promise<unknown>((resolve, reject) => {
+      const proc = spawn(
+        process.execPath,
+        [binJs, 'wrap', '--name', 'batch', '--no-tofu', '--', process.execPath, batchServer],
+        { env: { ...process.env, PASSARCH_HOME: dir }, stdio: ['pipe', 'pipe', 'pipe'] },
+      );
+      let out = '';
+      const timer = setTimeout(() => {
+        proc.kill('SIGKILL');
+        reject(new Error('Batch test timed out'));
+      }, 6000);
+      proc.stdout.setEncoding('utf8');
+      proc.stdout.on('data', (chunk: string) => {
+        out += chunk;
+        const idx = out.indexOf('\n');
+        if (idx >= 0) {
+          clearTimeout(timer);
+          proc.stdin.end();
+          proc.kill();
+          resolve(JSON.parse(out.slice(0, idx)));
+        }
+      });
+      proc.stdin.write(
+        JSON.stringify([
+          { jsonrpc: '2.0', id: 10, method: 'ping' },
+          { jsonrpc: '2.0', id: 11, method: 'ping' },
+        ]) + '\n',
+      );
+    });
+    expect(Array.isArray(batchReply)).toBe(true);
+    expect((batchReply as Array<{ id: number }>).map((r) => r.id)).toEqual([10, 11]);
+  });
 });

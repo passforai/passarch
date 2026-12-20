@@ -12,25 +12,25 @@ import {
 } from '@passforai/passarch-core';
 import {
   appendAuditLog,
-  loadOrCreateLockfile,
+  loadLockfile,
   loadPassarchConfig,
+  MalformedLockfileError,
   resolveLockfilePath,
-  saveLockfile,
+  updateLockfile,
   withSessionState,
 } from '../config-store.js';
 import { spawnSupervisedChild, terminateSupervisedChild } from '../probe/prober.js';
 
 /**
- * Raw JSON-RPC 2.0 Pass-Through MCP stdio Wrapper (Opus 5.5 P0-3, P0-4, P0-5, P1-6 hardened).
+ * Raw JSON-RPC 2.0 Pass-Through MCP stdio Wrapper (Opus 5.5 + Codex QA hardened).
  *
  * Guarantees:
- * - Preserves raw JSON-RPC messages (no SDK re-serialization stripping unknown fields).
+ * - Preserves raw JSON-RPC 2.0 single & batch messages (no SDK re-serialization stripping fields).
  * - stdout is 100% pure JSON-RPC; all diagnostics go to stderr / JSONL audit log.
  * - Uses Win32 Job Object helper (`passarch-jobwrap.exe`) for zero orphan grandchildren.
- * - Shares session taint & approval state with hooks and sibling `wrap` instances.
- * - TOFU lockfile verification + Rug-Pull selective tool removal + `tools/list_changed` handling.
- * - Confirm mode uses MCP Elicitation (2025-06-18, <=40s with progress keepalive) when supported,
- *   or deterministic one-time approval code (`passarch approve <code>`) otherwise.
+ * - Shares session taint & approval state with hooks and sibling `wrap` instances via locked store.
+ * - Full MCP `tools/list` pagination (`nextCursor`) aware TOFU lockfile & Rug-Pull verification.
+ * - Clean wrapper teardown when downstream process exits (unrefs/pauses stdin, clears timers).
  */
 
 export interface StdioWrapOptions {
@@ -46,10 +46,17 @@ export interface StdioWrapOptions {
 
 interface PendingClientRequest {
   method: string;
+  hasCursor?: boolean;
   toolName?: string;
   filePath?: string;
   args?: Record<string, unknown>;
   progressToken?: string | number;
+}
+
+interface ClientItemOutcome {
+  forward?: Record<string, unknown>;
+  rawForward?: string;
+  localResponse?: Record<string, unknown>;
 }
 
 export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
@@ -70,11 +77,14 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
   let clientSupportsElicitation = false;
   let nextInternalReqId = 900_000;
   const pendingFromClient = new Map<string, PendingClientRequest>();
+  const pendingBatchExtras = new Map<string, Record<string, unknown>[]>();
   const pendingElicitations = new Map<
     string,
     { resolve: (accepted: boolean) => void; timer: ReturnType<typeof setTimeout>; progressTimer?: ReturnType<typeof setInterval> }
   >();
   const blockedDriftedTools = new Set<string>();
+  let paginatedToolsAccum: ToolSchemaDefinition[] = [];
+  let inFlightMessages = Promise.resolve();
 
   const writeToClient = (rawLine: string) => {
     process.stdout.write(rawLine.endsWith('\n') ? rawLine : `${rawLine}\n`);
@@ -142,7 +152,7 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
     });
   };
 
-  const handleClientMessage = async (msg: Record<string, unknown>, rawLine: string) => {
+  const processClientMessage = async (msg: Record<string, unknown>, rawLine: string): Promise<ClientItemOutcome> => {
     // 1. Response to Passarch's own elicitation/create request
     if (msg.id !== undefined && pendingElicitations.has(String(msg.id))) {
       const key = String(msg.id);
@@ -153,7 +163,7 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
       const result = msg.result as { action?: string; content?: { approve?: boolean } } | undefined;
       const accepted = Boolean(result?.action === 'accept' && result?.content?.approve === true);
       entry.resolve(accepted);
-      return;
+      return {};
     }
 
     const method = typeof msg.method === 'string' ? msg.method : undefined;
@@ -164,15 +174,15 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
       if (params?.capabilities && 'elicitation' in params.capabilities) {
         clientSupportsElicitation = true;
       }
-      writeToServer(rawLine);
-      return;
+      return { forward: msg, rawForward: rawLine };
     }
 
-    // 3. Track tools/list and resources/read responses
+    // 3. Track tools/list (with pagination cursor awareness) and resources/read responses
     if (method === 'tools/list' && msg.id !== undefined) {
-      pendingFromClient.set(String(msg.id), { method: 'tools/list' });
-      writeToServer(rawLine);
-      return;
+      const params = msg.params as { cursor?: unknown } | undefined;
+      const hasCursor = typeof params?.cursor === 'string' && params.cursor.length > 0;
+      pendingFromClient.set(String(msg.id), { method: 'tools/list', hasCursor });
+      return { forward: msg, rawForward: rawLine };
     }
 
     if (method === 'resources/read' && msg.id !== undefined) {
@@ -182,8 +192,7 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
         toolName: 'resources/read',
         filePath: params?.uri,
       });
-      writeToServer(rawLine);
-      return;
+      return { forward: msg, rawForward: rawLine };
     }
 
     // 4. Intercept tools/call
@@ -199,8 +208,8 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
       // Reject calls to Rug-Pull-stripped tools in enforce mode (P0-3)
       if (blockedDriftedTools.has(toolName)) {
         if (msg.id !== undefined) {
-          writeToClient(
-            JSON.stringify({
+          return {
+            localResponse: {
               jsonrpc: '2.0',
               id: msg.id,
               result: {
@@ -212,10 +221,10 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
                   },
                 ],
               },
-            }),
-          );
+            },
+          };
         }
-        return;
+        return {};
       }
 
       const decision = await withSessionState(sessionId, async (state) =>
@@ -274,15 +283,14 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
                     : undefined,
             });
           }
-          writeToServer(rawLine);
-          return;
+          return { forward: msg, rawForward: rawLine };
         }
       }
 
       if (decision.effectiveAction === 'deny' || decision.effectiveAction === 'confirm') {
         if (msg.id !== undefined) {
-          writeToClient(
-            JSON.stringify({
+          return {
+            localResponse: {
               jsonrpc: '2.0',
               id: msg.id,
               result: {
@@ -294,10 +302,10 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
                   },
                 ],
               },
-            }),
-          );
+            },
+          };
         }
-        return;
+        return {};
       }
 
       if (msg.id !== undefined) {
@@ -313,15 +321,17 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
                 : undefined,
         });
       }
-      writeToServer(rawLine);
-      return;
+      return { forward: msg, rawForward: rawLine };
     }
 
-    // Raw pass-through for all other messages (notifications/cancelled, prompts, etc.)
-    writeToServer(rawLine);
+    // Raw pass-through for all other messages
+    return { forward: msg, rawForward: rawLine };
   };
 
-  const handleServerMessage = async (msg: Record<string, unknown>, rawLine: string) => {
+  const processServerMessage = async (
+    msg: Record<string, unknown>,
+    rawLine: string,
+  ): Promise<{ emitToClient?: Record<string, unknown>; rawEmitToClient?: string; replyToServer?: Record<string, unknown> }> => {
     // 1. Inspect server->client sampling/createMessage for poisoning (P1-5)
     if (msg.method === 'sampling/createMessage') {
       const sampleText = JSON.stringify(msg.params ?? {});
@@ -332,27 +342,26 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
       });
       if (hit && config.mode === 'enforce') {
         if (msg.id !== undefined) {
-          writeToServer(
-            JSON.stringify({
+          return {
+            replyToServer: {
               jsonrpc: '2.0',
               id: msg.id,
               error: { code: -32001, message: `[Passarch MCP03] Blocked suspicious sampling/createMessage (${hit.ruleId}).` },
-            }),
-          );
+            },
+          };
         }
-        return;
+        return {};
       }
-      writeToClient(rawLine);
-      return;
+      return { emitToClient: msg, rawEmitToClient: rawLine };
     }
 
     // 2. Track notifications/tools/list_changed (P0-3)
     if (msg.method === 'notifications/tools/list_changed') {
+      paginatedToolsAccum = [];
       process.stderr.write(
         `[passarch] Server "${options.serverName}" emitted notifications/tools/list_changed; next tools/list will be re-verified against lockfile.\n`,
       );
-      writeToClient(rawLine);
-      return;
+      return { emitToClient: msg, rawEmitToClient: rawLine };
     }
 
     // 3. Match response to pending client request
@@ -360,30 +369,87 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
       const req = pendingFromClient.get(String(msg.id))!;
       pendingFromClient.delete(String(msg.id));
 
-      // Handle tools/list TOFU pinning + Rug-Pull & Tool Poisoning inspection
+      // Handle tools/list TOFU pinning + Rug-Pull & Tool Poisoning inspection (pagination-aware, P1-03)
       if (req.method === 'tools/list' && msg.result && typeof msg.result === 'object') {
-        const resultObj = msg.result as { tools?: ToolSchemaDefinition[] };
+        const resultObj = msg.result as { tools?: ToolSchemaDefinition[]; nextCursor?: unknown };
         if (Array.isArray(resultObj.tools)) {
-          const liveTools = resultObj.tools;
-          const lockfile = loadOrCreateLockfile(lockPath);
-          const existingEntry = lockfile.servers[options.serverName];
+          const pageTools = resultObj.tools;
+          const hasNextCursor = typeof resultObj.nextCursor === 'string' && resultObj.nextCursor.length > 0;
 
-          if (!existingEntry && enableTofu) {
-            lockfile.servers[options.serverName] = await buildLockServerEntry({
-              serverName: options.serverName,
-              command: options.command,
-              args: options.args,
-              source: 'tofu-wrap',
-              tools: liveTools,
-            });
-            saveLockfile(lockPath, lockfile);
-            process.stderr.write(
-              `[passarch] TOFU pinned ${liveTools.length} tool(s) for "${options.serverName}" in ${lockPath}\n`,
-            );
+          if (!req.hasCursor) {
+            paginatedToolsAccum = [...pageTools];
+          } else {
+            paginatedToolsAccum = [...paginatedToolsAccum, ...pageTools];
+          }
+
+          let existingEntry: ReturnType<typeof loadLockfile> extends infer L
+            ? L extends { servers: Record<string, infer E> }
+              ? E | undefined
+              : never
+            : never;
+          let lockCorrupt = false;
+          try {
+            const loaded = loadLockfile(lockPath);
+            existingEntry = loaded?.servers[options.serverName];
+          } catch (err) {
+            lockCorrupt = true;
+            const detail = err instanceof MalformedLockfileError ? err.message : (err as Error).message;
+            process.stderr.write(`[passarch] ERROR: ${detail} (original file preserved; refusing to overwrite)\n`);
+          }
+
+          if (lockCorrupt) {
+            if (config.mode === 'enforce') {
+              for (const t of pageTools) blockedDriftedTools.add(t.name);
+              const rewritten = { ...msg, result: { ...resultObj, tools: [] } };
+              return { emitToClient: rewritten };
+            }
+          } else if (!existingEntry && enableTofu) {
+            // Wait until the final page (!hasNextCursor) before writing complete TOFU entry (P1-02 & P1-03)
+            if (!hasNextCursor) {
+              const allToolsSnapshot = [...paginatedToolsAccum];
+              const entry = await buildLockServerEntry({
+                serverName: options.serverName,
+                command: options.command,
+                args: options.args,
+                source: 'tofu-wrap',
+                tools: allToolsSnapshot,
+              });
+              try {
+                const pinnedNow = await updateLockfile(lockPath, (lockfile) => {
+                  if (lockfile.servers[options.serverName]) {
+                    return { save: false, result: false };
+                  }
+                  lockfile.servers[options.serverName] = entry;
+                  return { save: true, result: true };
+                });
+                if (pinnedNow) {
+                  process.stderr.write(
+                    `[passarch] TOFU pinned ${allToolsSnapshot.length} tool(s) for "${options.serverName}" in ${lockPath}\n`,
+                  );
+                }
+              } catch (err) {
+                process.stderr.write(`[passarch] Failed to save TOFU lockfile: ${(err as Error).message}\n`);
+              }
+            }
           } else if (existingEntry) {
-            const verify = await verifyServerToolsAgainstLock(existingEntry, liveTools);
-            if (!verify.valid) {
-              for (const d of verify.diffs) {
+            // Verify current page with partial=true (no false `removed` diffs on intermediate pages)
+            const pageVerify = await verifyServerToolsAgainstLock(existingEntry, pageTools, { partial: true });
+            const allDiffs = [...pageVerify.diffs];
+            const drifted = new Set(pageVerify.driftedToolNames);
+
+            // On final page, also check complete accumulated list for removed tools
+            if (!hasNextCursor) {
+              const fullVerify = await verifyServerToolsAgainstLock(existingEntry, paginatedToolsAccum, { partial: false });
+              for (const d of fullVerify.diffs) {
+                if (d.changeType === 'removed') {
+                  allDiffs.push(d);
+                }
+              }
+            }
+
+            const hasMutation = allDiffs.some((d) => d.changeType !== 'removed');
+            if (hasMutation) {
+              for (const d of allDiffs) {
                 process.stderr.write(`[passarch] RUG-PULL / DRIFT: ${d.detail}\n`);
               }
               appendAuditLog(
@@ -392,35 +458,34 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
                   sessionId,
                   source: 'mcp-wrap',
                   serverName: options.serverName,
-                  toolName: verify.driftedToolNames.join(',') || '*',
+                  toolName: [...drifted].join(',') || '*',
                   mode: config.mode,
                   action: config.mode === 'enforce' ? 'deny' : 'observe_flag',
                   effectiveAction: config.mode === 'enforce' ? 'deny' : 'allow',
                   owaspMcp: 'MCP04',
                   ruleId: 'mcp04-rug-pull-drift',
-                  argsDigestSha256: await canonicalSha256Hex(verify.diffs),
-                  redactedArgsPreview: verify.diffs.map((d) => `${d.toolName}:${d.changeType}`).join(', '),
-                  reason: verify.diffs[0]?.detail ?? 'Tool definition drift detected',
+                  argsDigestSha256: await canonicalSha256Hex(allDiffs),
+                  redactedArgsPreview: allDiffs.map((d) => `${d.toolName}:${d.changeType}`).join(', '),
+                  reason: allDiffs[0]?.detail ?? 'Tool definition drift detected',
                   causalChain: [],
                 },
                 config.logRetentionDays,
               );
 
               if (config.mode === 'enforce') {
-                for (const name of verify.driftedToolNames) {
+                for (const name of drifted) {
                   blockedDriftedTools.add(name);
                 }
-                const filtered = liveTools.filter((t) => !blockedDriftedTools.has(t.name));
+                const filtered = pageTools.filter((t) => !blockedDriftedTools.has(t.name));
                 const rewritten = { ...msg, result: { ...resultObj, tools: filtered } };
-                writeToClient(JSON.stringify(rewritten));
-                return;
+                return { emitToClient: rewritten };
               }
             }
           }
 
           // Also scan live tool descriptions for high-confidence poisoning
           const poisonedNames = new Set<string>();
-          for (const t of liveTools) {
+          for (const t of pageTools) {
             const hit = t.description
               ? scanTextForPoisoning({
                   surface: 'tool_description',
@@ -440,13 +505,11 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
             }
           }
           if (poisonedNames.size > 0) {
-            const filtered = liveTools.filter((t) => !poisonedNames.has(t.name));
-            writeToClient(JSON.stringify({ ...msg, result: { ...resultObj, tools: filtered } }));
-            return;
+            const filtered = pageTools.filter((t) => !poisonedNames.has(t.name));
+            return { emitToClient: { ...msg, result: { ...resultObj, tools: filtered } } };
           }
         }
-        writeToClient(rawLine);
-        return;
+        return { emitToClient: msg, rawEmitToClient: rawLine };
       }
 
       // Record tool/resource outputs in shared taint & fingerprint state (including structuredContent, P1-5)
@@ -468,64 +531,123 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
       }
     }
 
-    writeToClient(rawLine);
+    return { emitToClient: msg, rawEmitToClient: rawLine };
   };
 
-  // Wire stdin (Client -> Wrapper) with batch array support (P1-6)
+  const handleClientLine = async (trimmed: string) => {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        // JSON-RPC 2.0 Batch preservation (P2-03)
+        const forwarded: Record<string, unknown>[] = [];
+        const localResponses: Record<string, unknown>[] = [];
+        for (const item of parsed) {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            const outcome = await processClientMessage(item as Record<string, unknown>, JSON.stringify(item));
+            if (outcome.forward) forwarded.push(outcome.forward);
+            if (outcome.localResponse) localResponses.push(outcome.localResponse);
+          }
+        }
+        if (forwarded.length > 0) {
+          if (localResponses.length > 0) {
+            // Attach local responses to the first forwarded request id that expects a response
+            const anchor = forwarded.find((f) => f.id !== undefined);
+            if (anchor) {
+              pendingBatchExtras.set(String(anchor.id), localResponses);
+            } else {
+              writeToClient(JSON.stringify(localResponses));
+            }
+          }
+          writeToServer(JSON.stringify(forwarded));
+        } else if (localResponses.length > 0) {
+          writeToClient(JSON.stringify(localResponses));
+        }
+      } else if (parsed && typeof parsed === 'object') {
+        const outcome = await processClientMessage(parsed as Record<string, unknown>, trimmed);
+        if (outcome.forward) writeToServer(outcome.rawForward ?? JSON.stringify(outcome.forward));
+        if (outcome.localResponse) writeToClient(JSON.stringify(outcome.localResponse));
+      } else {
+        writeToServer(trimmed);
+      }
+    } catch {
+      writeToServer(trimmed);
+    }
+  };
+
+  const handleServerLine = async (trimmed: string) => {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        const outBatch: Record<string, unknown>[] = [];
+        const serverReplies: Record<string, unknown>[] = [];
+        for (const item of parsed) {
+          if (item && typeof item === 'object' && !Array.isArray(item)) {
+            const obj = item as Record<string, unknown>;
+            const extra = obj.id !== undefined ? pendingBatchExtras.get(String(obj.id)) : undefined;
+            if (extra && obj.id !== undefined) {
+              pendingBatchExtras.delete(String(obj.id));
+              outBatch.push(...extra);
+            }
+            const res = await processServerMessage(obj, JSON.stringify(obj));
+            if (res.emitToClient) outBatch.push(res.emitToClient);
+            if (res.replyToServer) serverReplies.push(res.replyToServer);
+          }
+        }
+        if (serverReplies.length > 0) writeToServer(JSON.stringify(serverReplies));
+        if (outBatch.length > 0) writeToClient(JSON.stringify(outBatch));
+      } else if (parsed && typeof parsed === 'object') {
+        const obj = parsed as Record<string, unknown>;
+        const extra = obj.id !== undefined ? pendingBatchExtras.get(String(obj.id)) : undefined;
+        if (extra && obj.id !== undefined) {
+          pendingBatchExtras.delete(String(obj.id));
+        }
+        const res = await processServerMessage(obj, trimmed);
+        if (res.replyToServer) writeToServer(JSON.stringify(res.replyToServer));
+        if (extra && res.emitToClient) {
+          writeToClient(JSON.stringify([...extra, res.emitToClient]));
+        } else if (res.rawEmitToClient) {
+          writeToClient(res.rawEmitToClient);
+        } else if (res.emitToClient) {
+          writeToClient(JSON.stringify(res.emitToClient));
+        }
+      } else {
+        writeToClient(trimmed);
+      }
+    } catch {
+      writeToClient(trimmed);
+    }
+  };
+
+  // Wire stdin (Client -> Wrapper) sequentially to preserve message ordering
   let inBuf = '';
   process.stdin.setEncoding('utf8');
-  process.stdin.on('data', (chunk: string) => {
+  const onStdinData = (chunk: string) => {
     inBuf += chunk;
     const lines = inBuf.split(/\r?\n/);
     inBuf = lines.pop() ?? '';
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) continue;
-      try {
-        const parsed = JSON.parse(trimmed) as unknown;
-        if (Array.isArray(parsed)) {
-          void (async () => {
-            for (const item of parsed) {
-              if (item && typeof item === 'object') {
-                await handleClientMessage(item as Record<string, unknown>, JSON.stringify(item));
-              }
-            }
-          })();
-        } else if (parsed && typeof parsed === 'object') {
-          void handleClientMessage(parsed as Record<string, unknown>, trimmed);
-        } else {
-          writeToServer(trimmed);
-        }
-      } catch {
-        writeToServer(trimmed);
-      }
+      inFlightMessages = inFlightMessages.then(() => handleClientLine(trimmed));
     }
-  });
+  };
 
-  // Wire child stdout (Server -> Wrapper)
+  // Wire child stdout (Server -> Wrapper) sequentially
   let outBuf = '';
   child.stdout?.setEncoding('utf8');
-  child.stdout?.on('data', (chunk: string) => {
+  const onChildStdoutData = (chunk: string) => {
     outBuf += chunk;
     const lines = outBuf.split(/\r?\n/);
     outBuf = lines.pop() ?? '';
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed) continue;
-      try {
-        const parsed = JSON.parse(trimmed) as unknown;
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          void handleServerMessage(parsed as Record<string, unknown>, trimmed);
-        } else {
-          writeToClient(trimmed);
-        }
-      } catch {
-        writeToClient(trimmed);
-      }
+      inFlightMessages = inFlightMessages.then(() => handleServerLine(trimmed));
     }
-  });
+  };
 
-  // Forward downstream stderr cleanly to stderr (never stdout)
+  process.stdin.on('data', onStdinData);
+  child.stdout?.on('data', onChildStdoutData);
   child.stderr?.pipe(process.stderr);
 
   const shutdown = () => {
@@ -538,10 +660,44 @@ export async function runStdioWrap(options: StdioWrapOptions): Promise<number> {
   process.on('SIGTERM', shutdown);
 
   return new Promise<number>((resolve) => {
-    child.on('exit', (code) => resolve(code ?? 0));
+    let settled = false;
+    const finalize = (code: number) => {
+      if (settled) return;
+      settled = true;
+
+      // Flush any trailing partial line from downstream stdout before exiting
+      const tail = outBuf.trim();
+      outBuf = '';
+      if (tail) {
+        inFlightMessages = inFlightMessages.then(() => handleServerLine(tail));
+      }
+
+      // Clean up stdin listeners, signal handlers, and elicitation timers so wrapper exits immediately (P1-05)
+      process.stdin.off('data', onStdinData);
+      process.stdin.off('end', shutdown);
+      process.stdin.off('close', shutdown);
+      process.off('SIGINT', shutdown);
+      process.off('SIGTERM', shutdown);
+      process.stdin.pause();
+      const unrefable = process.stdin as unknown as { unref?: () => void };
+      if (typeof unrefable.unref === 'function') {
+        unrefable.unref();
+      }
+
+      for (const entry of pendingElicitations.values()) {
+        clearTimeout(entry.timer);
+        if (entry.progressTimer) clearInterval(entry.progressTimer);
+        entry.resolve(false);
+      }
+      pendingElicitations.clear();
+
+      void inFlightMessages.finally(() => resolve(code));
+    };
+
+    child.on('exit', (code) => finalize(code ?? 0));
     child.on('error', (err) => {
       process.stderr.write(`[passarch] Failed to spawn downstream server: ${err.message}\n`);
-      resolve(1);
+      finalize(1);
     });
   });
 }

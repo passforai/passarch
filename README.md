@@ -7,6 +7,7 @@
 - **Web Experience (100% Browser-Local Inspector & Model Scorecard)**: https://passforai.org/passarch/ ([繁體中文](https://passforai.org/passarch/zh/))
 - **Source Code**: https://github.com/passforai/passarch
 - **Benchmark Dataset (Hugging Face)**: https://huggingface.co/datasets/PassForAI/passarch-bench
+- **Archival DOI (CERN Zenodo)**: https://doi.org/10.5281/zenodo.25443275 (Concept DOI: `10.5281/zenodo.25443274`)
 - **Chinese README**: [README.zh-Hant.md](README.zh-Hant.md)
 
 ---
@@ -32,13 +33,13 @@ Always pin an explicit version or install globally instead of running mutable `l
 
 ```bash
 # 1. Zero-execution static audit across local clients + offline HTML report
-npx @passforai/passarch@1.0.0 audit --open
+npx @passforai/passarch@1.0.1 audit --open
 
 # 2. CI / GitHub Code Scanning mode (SARIF 2.1.0)
-npx @passforai/passarch@1.0.0 audit --ci --sarif passarch.sarif
+npx @passforai/passarch@1.0.1 audit --ci --sarif passarch.sarif
 
 # 3. Install globally (recommended for hooks & wrap)
-npm install -g @passforai/passarch@1.0.0
+npm install -g @passforai/passarch@1.0.1
 
 # 4. Install shared-state Claude Code hooks (start safely in observe mode)
 passarch install-hooks --client claude-code --mode observe

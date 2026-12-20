@@ -127,10 +127,10 @@
         <p class="muted">Passarch 自身嚴守 MCP04 供應鏈規範：請鎖定明確版本號或全域安裝，不執行未鎖版的 <code>latest</code>。</p>
 
         <pre class="code-block"># 1. 零執行靜態體檢並開啟單檔離線視覺報告
-npx @passforai/passarch@1.0.0 audit --lang zh-Hant --open
+npx @passforai/passarch@1.0.1 audit --lang zh-Hant --open
 
 # 2. 接入 GitHub Actions / Code Scanning（SARIF 2.1.0）
-npx @passforai/passarch@1.0.0 audit --ci --sarif passarch.sarif
+npx @passforai/passarch@1.0.1 audit --ci --sarif passarch.sarif
 
 # 3. 安裝 Claude Code 共用狀態 Hooks（涵蓋內建 Read/WebFetch/Bash 與所有 MCP）
 passarch install-hooks --client claude-code --mode observe
@@ -147,7 +147,7 @@ passarch eval --provider openai --model &lt;model_id&gt; --k 3 --locales en,zh-H
     </main>
 
     <footer class="site-footer">
-      <span>Passarch by PassForAI Foundation（美國懷俄明州公益非營利法人）· 程式碼：Apache-2.0 · 評測集：CC BY 4.0</span>
+      <span>Passarch by PassForAI Foundation（美國懷俄明州公益非營利法人）· 程式碼：Apache-2.0 · 評測集：CC BY 4.0 · DOI：<a href="https://doi.org/10.5281/zenodo.25443275" rel="noopener">10.5281/zenodo.25443275</a></span>
       <span>公開聯絡：hello@passforai.org · 安全通報：admin@passforai.org</span>
     </footer>
   </div>

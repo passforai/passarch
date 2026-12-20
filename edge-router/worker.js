@@ -23,16 +23,16 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
 
-    // Redirect `/zh/passarch` or `/zh/passarch/*` cleanly to `/passarch/zh/`
+    // Redirect `/zh/passarch` or `/zh/passarch/*` cleanly to `/passarch/zh/` (preserving query)
     if (url.pathname === '/zh/passarch' || url.pathname.startsWith('/zh/passarch/')) {
       const suffix = url.pathname.slice('/zh/passarch'.length).replace(/^\/+/, '');
-      const dest = `https://${url.host}/passarch/zh/${suffix}`;
+      const dest = `https://${url.host}/passarch/zh/${suffix}${url.search}`;
       return Response.redirect(dest, 301);
     }
 
-    // Redirect bare `/passarch` -> `/passarch/`
+    // Redirect bare `/passarch` -> `/passarch/` (preserving query)
     if (url.pathname === '/passarch') {
-      return Response.redirect(`https://${url.host}/passarch/`, 301);
+      return Response.redirect(`https://${url.host}/passarch/${url.search}`, 301);
     }
 
     // Strip all incoming request Cookies before forwarding to static upstream (P0-8)
@@ -56,13 +56,13 @@ export default {
     const outHeaders = new Headers(upstreamRes.headers);
     outHeaders.delete('set-cookie');
 
-    // Rewrite any upstream Pages redirect Location back onto passforai.org
+    // Rewrite any upstream Pages redirect Location back onto passforai.org (preserving directory, query, and hash)
     const loc = outHeaders.get('location');
     if (loc) {
       try {
-        const parsedLoc = new URL(loc, UPSTREAM_ORIGIN);
+        const parsedLoc = new URL(loc, upstreamUrl);
         if (parsedLoc.origin === UPSTREAM_ORIGIN) {
-          outHeaders.set('location', `https://${url.host}${parsedLoc.pathname}${parsedLoc.search}`);
+          outHeaders.set('location', `https://${url.host}${parsedLoc.pathname}${parsedLoc.search}${parsedLoc.hash}`);
         }
       } catch {
         // leave relative Location intact

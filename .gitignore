@@ -8,5 +8,8 @@ coverage/
 Thumbs.db
 packages/web/.vite/
 packages/cli/dist/
+packages/cli/benchmarks/
+packages/cli/README.md
 packages/core/dist/
+packages/core/README.md
 results/local-*.json

@@ -14,9 +14,111 @@ import {
 
 /**
  * Shared Local State Store, Config Loader, TOFU Lockfile Store, and Rotating JSONL Logger.
- * Enables Claude Code Hooks, Cursor Hooks, and multiple `passarch wrap` processes to
- * share one consistent taint & approval state per session without a heavy background server.
+ * Uses an in-process async queue per target file paired with a cross-process exclusive lockfile
+ * (no blocking Atomics.wait) so concurrent hooks and `passarch wrap` processes never lose updates.
  */
+
+export class MalformedLockfileError extends Error {
+  public readonly lockPath: string;
+  constructor(lockPath: string, detail: string) {
+    super(`Malformed Passarch lockfile at ${lockPath}: ${detail}`);
+    this.name = 'MalformedLockfileError';
+    this.lockPath = lockPath;
+  }
+}
+
+export class StateLockTimeoutError extends Error {
+  public readonly lockPath: string;
+  constructor(lockPath: string, timeoutMs: number) {
+    super(`Timed out after ${timeoutMs}ms waiting for exclusive lock ${lockPath}`);
+    this.name = 'StateLockTimeoutError';
+    this.lockPath = lockPath;
+  }
+}
+
+const inProcessQueues = new Map<string, Promise<unknown>>();
+
+function runQueued<T>(queueKey: string, task: () => Promise<T>): Promise<T> {
+  const prev = inProcessQueues.get(queueKey) ?? Promise.resolve();
+  const next = prev.catch(() => undefined).then(task);
+  const tracked = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  const cleanup = tracked.finally(() => {
+    if (inProcessQueues.get(queueKey) === cleanup) {
+      inProcessQueues.delete(queueKey);
+    }
+  });
+  inProcessQueues.set(queueKey, cleanup);
+  return next;
+}
+
+function sleepAsync(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function withExclusiveFileLock<T>(
+  targetFile: string,
+  fn: () => Promise<T> | T,
+  timeoutMs = 5000,
+): Promise<T> {
+  const resolved = path.resolve(targetFile);
+  return runQueued(resolved, async () => {
+    ensureDir(path.dirname(resolved));
+    const lockPath = `${resolved}.lock`;
+    const deadline = Date.now() + timeoutMs;
+    let lockFd: number | undefined;
+
+    while (true) {
+      try {
+        lockFd = fs.openSync(lockPath, 'wx');
+        break;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code !== 'EEXIST') throw err;
+        // Clear stale lock older than 10 seconds
+        try {
+          const stat = fs.statSync(lockPath);
+          if (Date.now() - stat.mtimeMs > 10_000) {
+            fs.unlinkSync(lockPath);
+            continue;
+          }
+        } catch {
+          // race with holder releasing lock
+        }
+        if (Date.now() >= deadline) {
+          throw new StateLockTimeoutError(lockPath, timeoutMs);
+        }
+        await sleepAsync(15);
+      }
+    }
+
+    try {
+      return await fn();
+    } finally {
+      if (lockFd !== undefined) {
+        try {
+          fs.closeSync(lockFd);
+        } catch {
+          // ignore
+        }
+        try {
+          fs.unlinkSync(lockPath);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  });
+}
+
+function atomicWriteJson(filePath: string, data: unknown): void {
+  ensureDir(path.dirname(filePath));
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, filePath);
+}
 
 export function getPassarchHomeDir(): string {
   const override = process.env.PASSARCH_HOME;
@@ -87,30 +189,62 @@ logRetentionDays: 14
 
 export function resolveLockfilePath(cwd = process.cwd(), explicit?: string): string {
   if (explicit) return path.resolve(explicit);
-  const localLock = path.join(cwd, 'passarch.lock.json');
-  if (fs.existsSync(localLock)) return localLock;
-  return localLock;
+  return path.join(cwd, 'passarch.lock.json');
 }
 
+/**
+ * Loads an existing lockfile. Returns `undefined` ONLY when the file does not exist.
+ * Throws `MalformedLockfileError` if the file exists but cannot be parsed or lacks `servers`.
+ */
 export function loadLockfile(lockPath: string): PassarchLockfile | undefined {
   if (!fs.existsSync(lockPath)) return undefined;
+  let raw: string;
   try {
-    return JSON.parse(fs.readFileSync(lockPath, 'utf8')) as PassarchLockfile;
-  } catch {
-    return undefined;
+    raw = fs.readFileSync(lockPath, 'utf8');
+  } catch (err) {
+    throw new MalformedLockfileError(lockPath, (err as Error).message);
   }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    throw new MalformedLockfileError(lockPath, (err as Error).message);
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new MalformedLockfileError(lockPath, 'Root JSON value must be an object.');
+  }
+  const obj = parsed as Record<string, unknown>;
+  if (!obj.servers || typeof obj.servers !== 'object' || Array.isArray(obj.servers)) {
+    throw new MalformedLockfileError(lockPath, 'Missing or invalid "servers" map.');
+  }
+  return parsed as PassarchLockfile;
 }
 
 export function saveLockfile(lockPath: string, lockfile: PassarchLockfile): void {
-  ensureDir(path.dirname(lockPath));
   lockfile.updatedAt = new Date().toISOString();
-  const tmp = `${lockPath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(lockfile, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmp, lockPath);
+  atomicWriteJson(lockPath, lockfile);
 }
 
 export function loadOrCreateLockfile(lockPath: string): PassarchLockfile {
   return loadLockfile(lockPath) ?? createEmptyLockfile();
+}
+
+/**
+ * Atomic cross-process locked read-modify-write on passarch.lock.json (P1-02).
+ * Never silently wipes malformed lockfiles and prevents interleaved TOFU overwrites.
+ */
+export async function updateLockfile<T>(
+  lockPath: string,
+  fn: (lockfile: PassarchLockfile) => Promise<{ save: boolean; result: T }> | { save: boolean; result: T },
+): Promise<T> {
+  return withExclusiveFileLock(lockPath, async () => {
+    const lockfile = loadOrCreateLockfile(lockPath);
+    const { save, result } = await fn(lockfile);
+    if (save) {
+      saveLockfile(lockPath, lockfile);
+    }
+    return result;
+  });
 }
 
 function sanitizeSessionFileName(sessionId: string): string {
@@ -123,78 +257,35 @@ function getSessionStatePath(sessionId: string): string {
   return path.join(dir, `${sanitizeSessionFileName(sessionId)}.json`);
 }
 
-function sleepSync(ms: number): void {
-  const buf = new Int32Array(new SharedArrayBuffer(4));
-  Atomics.wait(buf, 0, 0, ms);
-}
-
 /**
- * Cross-process atomic read-modify-write on shared session state using an exclusive lockfile.
+ * Cross-process + in-process atomic read-modify-write on shared session state (P1-01).
  */
 export async function withSessionState<T>(
   sessionId: string,
   fn: (state: SessionTaintState) => Promise<T> | T,
+  timeoutMs = 5000,
 ): Promise<T> {
   const filePath = getSessionStatePath(sessionId);
-  const lockPath = `${filePath}.lock`;
-  let lockFd: number | undefined;
-
-  for (let attempt = 0; attempt < 40; attempt++) {
-    try {
-      lockFd = fs.openSync(lockPath, 'wx');
-      break;
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException).code;
-      if (code === 'EEXIST') {
-        // Clear stale lock older than 10 seconds
+  return withExclusiveFileLock(
+    filePath,
+    async () => {
+      let state: SessionTaintState;
+      if (fs.existsSync(filePath)) {
         try {
-          const stat = fs.statSync(lockPath);
-          if (Date.now() - stat.mtimeMs > 10_000) {
-            fs.unlinkSync(lockPath);
-            continue;
-          }
+          state = JSON.parse(fs.readFileSync(filePath, 'utf8')) as SessionTaintState;
         } catch {
-          // ignore race
+          state = createSessionState(sessionId);
         }
-        sleepSync(25);
-        continue;
-      }
-      throw err;
-    }
-  }
-
-  try {
-    let state: SessionTaintState;
-    if (fs.existsSync(filePath)) {
-      try {
-        state = JSON.parse(fs.readFileSync(filePath, 'utf8')) as SessionTaintState;
-      } catch {
+      } else {
         state = createSessionState(sessionId);
       }
-    } else {
-      state = createSessionState(sessionId);
-    }
 
-    const result = await fn(state);
-
-    const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
-    fs.renameSync(tmp, filePath);
-    return result;
-  } finally {
-    if (lockFd !== undefined) {
-      try {
-        fs.closeSync(lockFd);
-      } catch {
-        // ignore
-      }
-      try {
-        fs.unlinkSync(lockPath);
-      } catch {
-        // ignore
-      }
-    }
-  }
+      const result = await fn(state);
+      atomicWriteJson(filePath, state);
+      return result;
+    },
+    timeoutMs,
+  );
 }
 
 export function listSessionIds(): string[] {

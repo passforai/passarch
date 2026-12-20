@@ -1,6 +1,6 @@
 {
   "name": "@passforai/passarch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local AI agent security auditor, shared-state runtime guard (Claude Code / Cursor Hooks + stdio MCP wrap), TOFU lockfile verifier, and reproducible privacy/injection benchmark.",
   "license": "Apache-2.0",
   "type": "module",
@@ -12,6 +12,7 @@
   "files": [
     "dist",
     "bin",
+    "benchmarks",
     "README.md"
   ],
   "engines": {
@@ -36,11 +37,11 @@
     "passarch"
   ],
   "scripts": {
-    "build": "tsup src/bin.ts src/index.ts --format esm --dts --clean --sourcemap --target node22",
+    "build": "tsup src/bin.ts src/index.ts --format esm --dts --clean --sourcemap --target node22 && node scripts/sync-pack-assets.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@passforai/passarch-core": "1.0.0",
+    "@passforai/passarch-core": "1.0.1",
     "yaml": "^2.7.0"
   }
 }

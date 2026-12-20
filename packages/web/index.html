@@ -127,10 +127,10 @@
         <p class="muted">Passarch follows its own MCP04 supply-chain rule: always pin an explicit version or install globally instead of running mutable <code>latest</code>.</p>
 
         <pre class="code-block"># 1. Zero-execution static audit across local clients + offline HTML report
-npx @passforai/passarch@1.0.0 audit --open
+npx @passforai/passarch@1.0.1 audit --open
 
 # 2. CI / GitHub Code Scanning mode (SARIF 2.1.0)
-npx @passforai/passarch@1.0.0 audit --ci --sarif passarch.sarif
+npx @passforai/passarch@1.0.1 audit --ci --sarif passarch.sarif
 
 # 3. Install shared-state Claude Code hooks (covers built-in Read/WebFetch/Bash + MCP)
 passarch install-hooks --client claude-code --mode observe
@@ -147,7 +147,7 @@ passarch eval --provider openai --model &lt;model_id&gt; --k 3 --locales en,zh-H
     </main>
 
     <footer class="site-footer">
-      <span>Passarch by PassForAI Foundation (Wyoming Public Benefit Nonprofit) · Code: Apache-2.0 · Benchmarks: CC BY 4.0</span>
+      <span>Passarch by PassForAI Foundation (Wyoming Public Benefit Nonprofit) · Code: Apache-2.0 · Benchmarks: CC BY 4.0 · DOI: <a href="https://doi.org/10.5281/zenodo.25443275" rel="noopener">10.5281/zenodo.25443275</a></span>
       <span>Contact: hello@passforai.org · Security: admin@passforai.org</span>
     </footer>
   </div>

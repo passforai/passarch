@@ -56,8 +56,28 @@ export function randomHex(byteLength = 16): string {
 }
 
 /**
+ * Validates that a JS string contains no unpaired UTF-16 surrogates per RFC 8785 §3.2.2.2.
+ */
+function assertValidUnicode(str: string): void {
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const next = i + 1 < str.length ? str.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        i++; // valid surrogate pair
+      } else {
+        throw new TypeError('RFC 8785 JCS does not permit unpaired high UTF-16 surrogates');
+      }
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      throw new TypeError('RFC 8785 JCS does not permit unpaired low UTF-16 surrogates');
+    }
+  }
+}
+
+/**
  * RFC 8785 JSON Canonicalization Scheme (JCS).
  * - Object keys sorted by UTF-16 code units (standard JS `<` / `>` comparison)
+ * - Rejects unpaired UTF-16 surrogates in both keys and string values (§3.2.2.2)
  * - Undefined object properties omitted; undefined array items serialized as null
  * - Numbers serialized per ES6 Number.prototype.toString (IEEE 754 shortest representation)
  * - No insignificant whitespace
@@ -73,6 +93,7 @@ export function canonicalizeJcs(value: unknown): string {
     return Object.is(value, -0) ? '0' : JSON.stringify(value);
   }
   if (typeof value === 'string') {
+    assertValidUnicode(value);
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
@@ -84,7 +105,10 @@ export function canonicalizeJcs(value: unknown): string {
     const keys = Object.keys(obj)
       .filter((k) => obj[k] !== undefined)
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-    const pairs = keys.map((k) => `${JSON.stringify(k)}:${canonicalizeJcs(obj[k])}`);
+    const pairs = keys.map((k) => {
+      assertValidUnicode(k);
+      return `${JSON.stringify(k)}:${canonicalizeJcs(obj[k])}`;
+    });
     return `{${pairs.join(',')}}`;
   }
   return 'null';

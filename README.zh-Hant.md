@@ -7,6 +7,7 @@
 - **線上免安裝體驗站（離線體檢器＋跨模型記分板）**：https://passforai.org/passarch/zh/ （[English](https://passforai.org/passarch/)）
 - **GitHub 儲存庫**：https://github.com/passforai/passarch
 - **Hugging Face 開放評測集**：https://huggingface.co/datasets/PassForAI/passarch-bench
+- **CERN Zenodo 永久 DOI**：https://doi.org/10.5281/zenodo.25443275 （概念 DOI：`10.5281/zenodo.25443274`）
 
 ---
 
@@ -29,13 +30,13 @@
 
 ```bash
 # 1. 零執行跨 Client 靜態體檢，並開啟單檔離線視覺報告
-npx @passforai/passarch@1.0.0 audit --lang zh-Hant --open
+npx @passforai/passarch@1.0.1 audit --lang zh-Hant --open
 
 # 2. 接入 GitHub Actions / Code Scanning（SARIF 2.1.0）
-npx @passforai/passarch@1.0.0 audit --ci --sarif passarch.sarif
+npx @passforai/passarch@1.0.1 audit --ci --sarif passarch.sarif
 
 # 3. 全域安裝（建議日常搭配 Hooks 與 wrap 使用）
-npm install -g @passforai/passarch@1.0.0
+npm install -g @passforai/passarch@1.0.1
 
 # 4. 安裝 Claude Code 共用狀態 Hooks（建議從 observe 觀察模式起步）
 passarch install-hooks --client claude-code --mode observe

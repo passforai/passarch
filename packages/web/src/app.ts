@@ -130,11 +130,17 @@ function renderAuditResult(container: HTMLElement, report: AuditReport): void {
     .map((u) => `<li><strong>${esc(u.category)}</strong>: ${esc(isZh ? u.reasonZh : u.reasonEn)}</li>`)
     .join('');
 
+  const gradeCls = report.grade === 'N/A' ? 'F' : report.grade;
+  const scoreCaption =
+    report.grade === 'N/A'
+      ? `${isZh ? '狀態' : 'Status'}: ${esc(report.parseStatus ?? 'invalid')}`
+      : `${isZh ? '綜合分數' : 'Score'} ${report.score}/100`;
+
   container.innerHTML = `
     <div class="telemetry-bar">
       <div>
-        <div class="grade-big grade-${esc(report.grade)}">${esc(report.grade)}</div>
-        <div class="tel-label">${isZh ? '綜合分數' : 'Score'} ${report.score}/100</div>
+        <div class="grade-big grade-${esc(gradeCls)}">${esc(report.grade)}</div>
+        <div class="tel-label">${scoreCaption}</div>
       </div>
       <div><div class="tel-label">${isZh ? '啟用伺服器' : 'Active Servers'}</div><div class="tel-val">${report.serversCount}</div></div>
       <div><div class="tel-label">${isZh ? '嚴重 / 高危' : 'Critical / High'}</div><div class="tel-val">${report.summary.critical} / ${report.summary.high}</div></div>
@@ -193,13 +199,23 @@ function initInspector(): void {
 
   const runInspect = async () => {
     const client = clientSelect.value as ClientKind;
-    const parsed = parseMcpConfigText(textarea.value, currentFileName, client);
+    const effectiveFileName =
+      client === 'codex'
+        ? currentFileName.toLowerCase().endsWith('.toml')
+          ? currentFileName
+          : 'config.toml'
+        : currentFileName.toLowerCase().endsWith('.toml')
+          ? 'mcp.json'
+          : currentFileName;
+    const parsed = parseMcpConfigText(textarea.value, effectiveFileName, client);
     const hasProbed = parsed.servers.some((s) => (s.probedTools?.length ?? 0) > 0);
     const report = await runStaticAudit({
       servers: parsed.servers,
       clientsScanned: [client],
       probed: hasProbed,
       usesVsCodeInputVars: parsed.usesVsCodeInputVars,
+      parseErrors: parsed.errors,
+      parseStatus: parsed.status,
     });
     renderAuditResult(output, report);
   };
@@ -224,13 +240,26 @@ function initInspector(): void {
   }
 
   runBtn.addEventListener('click', () => void runInspect());
+  clientSelect.addEventListener('change', () => {
+    if (clientSelect.value === 'codex') {
+      if (!currentFileName.toLowerCase().endsWith('.toml')) currentFileName = 'config.toml';
+    } else if (currentFileName.toLowerCase().endsWith('.toml')) {
+      currentFileName = 'mcp.json';
+    }
+    void runInspect();
+  });
 
   if (fileInput) {
     fileInput.addEventListener('change', () => {
       const f = fileInput.files?.[0];
       if (!f) return;
       currentFileName = f.name;
-      if (f.name.endsWith('.toml')) clientSelect.value = 'codex';
+      const lowerName = f.name.toLowerCase();
+      if (lowerName.endsWith('.toml')) {
+        clientSelect.value = 'codex';
+      } else if (clientSelect.value === 'codex') {
+        clientSelect.value = lowerName.endsWith('.jsonc') ? 'vscode' : 'custom';
+      }
       const reader = new FileReader();
       reader.onload = () => {
         textarea.value = String(reader.result ?? '');

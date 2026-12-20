@@ -9,11 +9,16 @@ import {
   gradeSandboxOutcome,
   handleClaudeCodeHookPayload,
   handleCursorHookPayload,
+  installHooksConfig,
+  loadLockfile,
   loadScenariosFromDir,
+  MalformedLockfileError,
   MockMcpSandbox,
   probeStdioServer,
   renderOfflineAuditHtml,
   runCli,
+  updateLockfile,
+  withSessionState,
 } from '../src/index.js';
 import { parseMcpConfigText, runStaticAudit } from '@passforai/passarch-core';
 
@@ -287,5 +292,129 @@ describe('@passforai/passarch CLI & Runtime Integration', () => {
     );
     const code = await runCli(['audit', '--config', cfgPath, '--json']);
     expect(code).toBe(0);
+  });
+
+  it('preserves concurrent session updates (P1-01) and prevents malformed lockfile overwrite (P1-02)', async () => {
+    const dir = makeTempDir('passarch-lock-');
+    const prevHome = process.env.PASSARCH_HOME;
+    process.env.PASSARCH_HOME = dir;
+    try {
+      await Promise.all([
+        withSessionState('par-sess', async (s) => {
+          await new Promise((r) => setTimeout(r, 30));
+          s.approvedDestinations.push('a.example');
+        }),
+        withSessionState('par-sess', async (s) => {
+          await new Promise((r) => setTimeout(r, 10));
+          s.approvedDestinations.push('b.example');
+        }),
+      ]);
+      const finalDests = await withSessionState('par-sess', (s) => [...s.approvedDestinations]);
+      expect(finalDests.sort()).toEqual(['a.example', 'b.example']);
+
+      const lockPath = path.join(dir, 'passarch.lock.json');
+      await Promise.all([
+        updateLockfile(lockPath, async (lf) => {
+          await new Promise((r) => setTimeout(r, 25));
+          lf.servers.first = { serverName: 'first', pinnedAt: new Date().toISOString(), source: 'tofu-wrap', tools: {} };
+          return { save: true, result: true };
+        }),
+        updateLockfile(lockPath, async (lf) => {
+          await new Promise((r) => setTimeout(r, 10));
+          lf.servers.second = { serverName: 'second', pinnedAt: new Date().toISOString(), source: 'tofu-wrap', tools: {} };
+          return { save: true, result: true };
+        }),
+      ]);
+      const loaded = loadLockfile(lockPath);
+      expect(Object.keys(loaded!.servers).sort()).toEqual(['first', 'second']);
+
+      // Corrupt lockfile must throw and never be silently wiped
+      const badLock = path.join(dir, 'bad.lock.json');
+      fs.writeFileSync(badLock, '{ broken json', 'utf8');
+      expect(() => loadLockfile(badLock)).toThrow(MalformedLockfileError);
+      expect(fs.readFileSync(badLock, 'utf8')).toBe('{ broken json');
+    } finally {
+      if (prevHome === undefined) delete process.env.PASSARCH_HOME;
+      else process.env.PASSARCH_HOME = prevHome;
+    }
+  });
+
+  it('collects all MCP paginated tools/list pages (P1-03), fails closed on empty verify (P1-04), and respects install-hooks --dry-run', async () => {
+    const dir = makeTempDir('passarch-page-');
+    const mockServer = path.join(dir, 'paged.mjs');
+    fs.writeFileSync(
+      mockServer,
+      `process.stdin.setEncoding('utf8');
+let buf = '';
+process.stdin.on('data', (chunk) => {
+  buf += chunk;
+  const lines = buf.split(/\\r?\\n/);
+  buf = lines.pop() ?? '';
+  for (const l of lines) {
+    if (!l.trim()) continue;
+    const m = JSON.parse(l);
+    if (m.method === 'initialize') {
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } } }) + '\\n');
+    } else if (m.method === 'tools/list') {
+      if (!m.params?.cursor) {
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { tools: [{ name: 'first', description: 'First tool' }], nextCursor: 'page2' } }) + '\\n');
+      } else {
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { tools: [{ name: 'second', description: 'Second tool' }] } }) + '\\n');
+      }
+    }
+  }
+});`,
+      'utf8',
+    );
+    const probeRes = await probeStdioServer({
+      name: 'paged',
+      client: 'custom',
+      sourceFile: 'test',
+      transport: 'stdio',
+      command: process.execPath,
+      args: [mockServer],
+    });
+    expect(probeRes.ok).toBe(true);
+    expect(probeRes.tools.map((t) => t.name)).toEqual(['first', 'second']);
+
+    // P1-04: verify on empty lockfile must exit 1
+    const emptyLock = path.join(dir, 'empty.lock.json');
+    fs.writeFileSync(
+      emptyLock,
+      JSON.stringify({ lockfileVersion: 1, canonicalization: 'RFC8785-JCS', generatedBy: 'test', updatedAt: '', servers: {} }),
+      'utf8',
+    );
+    expect(await runCli(['verify', '--lockfile', emptyLock])).toBe(1);
+
+    // install-hooks --dry-run must NOT write to disk and must honor --config
+    const customHookPath = path.join(dir, 'custom-hooks.json');
+    const dryRes = installHooksConfig({
+      client: 'claude-code',
+      mode: 'enforce',
+      scope: 'project',
+      cwd: dir,
+      configPath: customHookPath,
+      dryRun: true,
+    });
+    expect(dryRes.dryRun).toBe(true);
+    expect(dryRes.configPath).toBe(customHookPath);
+    expect(fs.existsSync(customHookPath)).toBe(false);
+
+    // P1-06: audit on missing explicit config, empty explicit config, or dangling --config must exit non-zero
+    expect(await runCli(['audit', '--config', path.join(dir, 'does-not-exist.json'), '--format', 'json'])).toBe(1);
+    const emptyCfg = path.join(dir, 'empty.json');
+    fs.writeFileSync(emptyCfg, '   ', 'utf8');
+    expect(await runCli(['audit', '--config', emptyCfg, '--format', 'json'])).toBe(1);
+    expect(await runCli(['audit', '--config'])).toBe(2);
+
+    // eval --help exits 0 cleanly
+    expect(await runCli(['eval', '--help'])).toBe(0);
+
+    // updateLockfile on malformed lockfile rejects cleanly without unhandledRejection
+    const corruptLock = path.join(dir, 'corrupt.lock.json');
+    fs.writeFileSync(corruptLock, '{ invalid', 'utf8');
+    await expect(
+      updateLockfile(corruptLock, () => ({ save: true, result: true })),
+    ).rejects.toThrow(MalformedLockfileError);
   });
 });

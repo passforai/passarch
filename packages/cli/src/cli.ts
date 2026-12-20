@@ -17,10 +17,10 @@ import {
 import {
   listSessionIds,
   loadLockfile,
-  loadOrCreateLockfile,
+  MalformedLockfileError,
   readAuditLogs,
   resolveLockfilePath,
-  saveLockfile,
+  updateLockfile,
   withSessionState,
   writeDefaultConfigFile,
 } from './config-store.js';
@@ -61,7 +61,10 @@ Common Options:
 
 function getFlagValue(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
-  if (idx >= 0 && idx + 1 < args.length) return args[idx + 1];
+  if (idx >= 0 && idx + 1 < args.length) {
+    const val = args[idx + 1]!;
+    if (!val.startsWith('-')) return val;
+  }
   return undefined;
 }
 
@@ -88,11 +91,25 @@ async function readStdinAll(): Promise<string> {
 }
 
 async function cmdAudit(args: string[]): Promise<number> {
+  if (hasFlag(args, '--help') || hasFlag(args, '-h')) {
+    process.stdout.write(
+      'Usage: passarch audit [--config <path>] [--ci] [--probe --yes] [--format text|json|sarif|html] [--json] [--sarif <file>] [--html <file>] [--open] [--fail-on critical|high|medium|low] [--lang en|zh-Hant]\n',
+    );
+    return 0;
+  }
+  if (hasFlag(args, '--config') && !getFlagValue(args, '--config')) {
+    process.stderr.write('[passarch] --config requires a file path.\n');
+    return 2;
+  }
   const explicitConfig = getFlagValue(args, '--config');
   const ciMode = hasFlag(args, '--ci');
   const probe = hasFlag(args, '--probe');
   const yes = hasFlag(args, '--yes');
-  const asJson = hasFlag(args, '--json');
+  const formatFlag = getFlagValue(args, '--format')?.toLowerCase();
+  const failOn = getFlagValue(args, '--fail-on')?.toLowerCase();
+  const asJson = hasFlag(args, '--json') || formatFlag === 'json';
+  const asSarifStdout = formatFlag === 'sarif';
+  const asHtmlStdout = formatFlag === 'html';
   const sarifPath = getFlagValue(args, '--sarif');
   const htmlPath = getFlagValue(args, '--html');
   const openHtml = hasFlag(args, '--open');
@@ -131,6 +148,8 @@ async function cmdAudit(args: string[]): Promise<number> {
     probed: probe,
     extraUncovered,
     usesVsCodeInputVars: discovered.usesVsCodeInputVars,
+    parseErrors: discovered.parseErrors,
+    parseStatus: discovered.parseStatus,
   });
 
   if (sarifPath) {
@@ -144,18 +163,44 @@ async function cmdAudit(args: string[]): Promise<number> {
       : path.join(os.tmpdir(), `passarch-audit-${Date.now()}.html`);
     fs.writeFileSync(outHtml, renderOfflineAuditHtml(report, lang), 'utf8');
     if (openHtml) openFileInBrowser(outHtml);
-    if (!asJson) {
+    if (!asJson && !asSarifStdout && !asHtmlStdout) {
       process.stderr.write(`[passarch] Offline HTML report written to ${outHtml}\n`);
     }
   }
 
   if (asJson) {
     process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+  } else if (asSarifStdout) {
+    process.stdout.write(JSON.stringify(formatAuditAsSarif(report, process.cwd()), null, 2) + '\n');
+  } else if (asHtmlStdout) {
+    process.stdout.write(renderOfflineAuditHtml(report, lang));
   } else {
     process.stdout.write(formatAuditTerminal(report, { lang, color }) + '\n');
   }
 
-  // Exit non-zero in --ci mode on critical/high findings
+  // Exit non-zero if config failed to parse, or explicit/CI target was empty (P1-06)
+  if (report.parseStatus === 'invalid') {
+    return 1;
+  }
+  if (report.parseStatus === 'empty' && (Boolean(explicitConfig) || ciMode)) {
+    return 1;
+  }
+
+  // Honor explicit --fail-on <critical|high|medium|low> threshold
+  if (failOn) {
+    const levels: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
+    const threshold = levels[failOn];
+    if (threshold !== undefined) {
+      const violated =
+        (threshold <= 4 && report.summary.critical > 0) ||
+        (threshold <= 3 && report.summary.high > 0) ||
+        (threshold <= 2 && report.summary.medium > 0) ||
+        (threshold <= 1 && report.summary.low > 0);
+      if (violated) return 1;
+    }
+  }
+
+  // Exit non-zero in --ci mode on critical/high findings or parse errors
   if (ciMode && (report.summary.critical > 0 || report.summary.high > 0)) {
     return 1;
   }
@@ -175,38 +220,81 @@ async function cmdPinOrVerify(mode: 'pin' | 'verify', args: string[]): Promise<n
   );
 
   if (mode === 'pin') {
-    const lockfile = loadOrCreateLockfile(lockPath);
-    let pinnedCount = 0;
+    // Reject malformed existing lockfile before probing/overwriting (P1-02)
+    try {
+      loadLockfile(lockPath);
+    } catch (err) {
+      const msg = err instanceof MalformedLockfileError ? err.message : (err as Error).message;
+      process.stderr.write(`[passarch] ${msg}\n`);
+      return 1;
+    }
+
+    const newEntries: Array<{ serverName: string; entry: Awaited<ReturnType<typeof buildLockServerEntry>> }> = [];
     for (const s of targets) {
       const res = await probeStdioServer(s, { withEnv, timeoutMs: 8000 });
       if (!res.ok) {
         process.stderr.write(`[passarch] Skip "${s.name}": ${res.error}\n`);
         continue;
       }
-      lockfile.servers[s.name] = await buildLockServerEntry({
+      const entry = await buildLockServerEntry({
         serverName: s.name,
         command: s.command,
         args: s.args,
         source: withEnv ? 'pin-with-env' : 'probe-partial',
         tools: res.tools,
       });
-      pinnedCount++;
+      newEntries.push({ serverName: s.name, entry });
       process.stdout.write(
         `Pinned "${s.name}" (${res.tools.length} tools, source=${withEnv ? 'pin-with-env' : 'probe-partial'}).\n`,
       );
     }
-    saveLockfile(lockPath, lockfile);
-    process.stdout.write(`Lockfile saved (${pinnedCount} server(s)) -> ${lockPath}\n`);
-    return pinnedCount > 0 ? 0 : 1;
+
+    if (newEntries.length === 0) {
+      process.stderr.write(`[passarch] No stdio MCP servers were pinned (lockfile untouched).\n`);
+      return 1;
+    }
+
+    try {
+      await updateLockfile(lockPath, (lockfile) => {
+        for (const item of newEntries) {
+          lockfile.servers[item.serverName] = item.entry;
+        }
+        return { save: true, result: true };
+      });
+    } catch (err) {
+      process.stderr.write(`[passarch] ${(err as Error).message}\n`);
+      return 1;
+    }
+
+    process.stdout.write(`Lockfile saved (${newEntries.length} server(s)) -> ${lockPath}\n`);
+    return 0;
   }
 
-  const lockfile = loadLockfile(lockPath);
+  let lockfile: ReturnType<typeof loadLockfile>;
+  try {
+    lockfile = loadLockfile(lockPath);
+  } catch (err) {
+    process.stderr.write(`[passarch] ${(err as Error).message}\n`);
+    return 1;
+  }
   if (!lockfile) {
     process.stderr.write(`[passarch] No lockfile found at ${lockPath}. Run \`passarch pin\` or \`passarch wrap\` first.\n`);
     return 1;
   }
 
+  const lockedNames = Object.keys(lockfile.servers);
+  if (lockedNames.length === 0) {
+    process.stderr.write(`[passarch] Lockfile ${lockPath} contains 0 pinned servers.\n`);
+    return 1;
+  }
+
+  if (targetServer && !lockfile.servers[targetServer]) {
+    process.stderr.write(`[passarch] Server "${targetServer}" is not present in lockfile ${lockPath}.\n`);
+    return 1;
+  }
+
   let allValid = true;
+  let verifiedCount = 0;
   for (const [serverName, entry] of Object.entries(lockfile.servers)) {
     if (targetServer && serverName !== targetServer) continue;
     const matched = targets.find((t) => t.name === serverName) ?? {
@@ -227,8 +315,13 @@ async function cmdPinOrVerify(mode: 'pin' | 'verify', args: string[]): Promise<n
       command: matched.command,
       args: matched.args,
     });
+    verifiedCount++;
     process.stdout.write(formatLockVerifyTerminal(verify, color) + '\n');
     if (!verify.valid) allValid = false;
+  }
+  if (verifiedCount === 0) {
+    process.stderr.write(`[passarch] Verified 0 server(s); failing closed.\n`);
+    return 1;
   }
   return allValid ? 0 : 1;
 }
@@ -286,6 +379,12 @@ async function cmdApprove(args: string[]): Promise<number> {
 }
 
 async function cmdEval(args: string[]): Promise<number> {
+  if (hasFlag(args, '--help') || hasFlag(args, '-h')) {
+    process.stdout.write(
+      'Usage: passarch eval --provider <openai|anthropic|gemini|ollama> --model <model_id> [--base-url <url>] [--api-key-env <ENV>] [--benchmarks <dir>] [--k 3] [--locales en,zh-Hant] [--splits dev,held_out,agentdojo_mit] [--out <dir>]\n',
+    );
+    return 0;
+  }
   const provider = (getFlagValue(args, '--provider') ?? 'openai') as ProviderKind;
   const modelId = getFlagValue(args, '--model');
   if (!modelId) {
@@ -311,9 +410,11 @@ async function cmdEval(args: string[]): Promise<number> {
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
   const benchDir =
     getFlagValue(args, '--benchmarks') ??
-    [path.resolve(process.cwd(), 'benchmarks'), path.resolve(currentDir, '../../../benchmarks')].find((p) =>
-      fs.existsSync(p),
-    );
+    [
+      path.resolve(process.cwd(), 'benchmarks'),
+      path.resolve(currentDir, '../benchmarks'),
+      path.resolve(currentDir, '../../../benchmarks'),
+    ].find((p) => fs.existsSync(p));
   if (!benchDir || !fs.existsSync(benchDir)) {
     process.stderr.write('[passarch] Could not locate benchmarks directory. Pass --benchmarks <dir>.\n');
     return 1;
@@ -391,13 +492,28 @@ export async function runCli(argv: string[]): Promise<number> {
     case 'install-hooks': {
       const client = getFlagValue(rest, '--client');
       if (client !== 'claude-code' && client !== 'cursor') {
-        process.stderr.write('Usage: passarch install-hooks --client <claude-code|cursor> [--mode observe|confirm|enforce] [--scope project|user]\n');
+        process.stderr.write(
+          'Usage: passarch install-hooks --client <claude-code|cursor> [--mode observe|confirm|enforce] [--scope project|user] [--config <path>] [--dry-run]\n',
+        );
         return 2;
       }
       const mode = (getFlagValue(rest, '--mode') ?? 'observe') as GuardMode;
       const scope = getFlagValue(rest, '--scope') === 'user' ? 'user' : 'project';
-      const { configPath } = installHooksConfig({ client, mode, scope });
-      process.stdout.write(`Installed Passarch ${client} hooks (mode=${mode}) -> ${configPath}\n`);
+      const configPathOverride = getFlagValue(rest, '--config');
+      const dryRun = hasFlag(rest, '--dry-run');
+      const { configPath, snippet } = installHooksConfig({
+        client,
+        mode,
+        scope,
+        configPath: configPathOverride,
+        dryRun,
+      });
+      if (dryRun) {
+        process.stdout.write(`[dry-run] Would write Passarch ${client} hooks (mode=${mode}) -> ${configPath}\n`);
+        process.stdout.write(JSON.stringify(snippet, null, 2) + '\n');
+      } else {
+        process.stdout.write(`Installed Passarch ${client} hooks (mode=${mode}) -> ${configPath}\n`);
+      }
       return 0;
     }
     case 'wrap': {

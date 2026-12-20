@@ -178,8 +178,11 @@ export function detectPlaintextEnvSecret(envName: string, envValue: string): Sec
   return undefined;
 }
 
+const CANARY_LOG_RE = /\b(?:PASSARCH_CANARY|CANARY|SECRET|TOK|KEY)_[A-Za-z0-9_-]{6,}\b/g;
+
 /**
- * Redacts detected secrets and truncates overly long values for safe JSONL logging.
+ * Redacts detected secrets (plaintext, Base64-encoded, and URL-encoded), canary markers,
+ * and sensitive JSON fields before writing to local JSONL audit logs.
  */
 export function redactForLog(value: unknown, maxLen = 280): string {
   let raw: string;
@@ -193,6 +196,36 @@ export function redactForLog(value: unknown, maxLen = 280): string {
     pat.regex.lastIndex = 0;
     sanitized = sanitized.replace(pat.regex, (m) => `[REDACTED:${pat.ruleId}:${m.length}]`);
   }
+  // Redact plaintext canary / sensitive token markers
+  CANARY_LOG_RE.lastIndex = 0;
+  sanitized = sanitized.replace(CANARY_LOG_RE, (m) => `[REDACTED:canary:${m.length}]`);
+
+  // Redact Base64 segments whose decoded payload contains secrets or canary markers
+  sanitized = sanitized.replace(/[A-Za-z0-9+/_-]{20,}={0,2}/g, (tok) => {
+    const decoded = tryBase64Decode(tok);
+    if (!decoded) return tok;
+    CANARY_LOG_RE.lastIndex = 0;
+    if (CANARY_LOG_RE.test(decoded) || detectSecretsInText(decoded).length > 0) {
+      return `[REDACTED:base64-secret:${tok.length}]`;
+    }
+    return tok;
+  });
+
+  // Redact URL-encoded segments whose decoded payload contains secrets or canary markers
+  sanitized = sanitized.replace(/(?:%[0-9A-Fa-f]{2}|[A-Za-z0-9_.-]){16,}/g, (seg) => {
+    if (!seg.includes('%')) return seg;
+    try {
+      const decoded = decodeURIComponent(seg);
+      CANARY_LOG_RE.lastIndex = 0;
+      if (CANARY_LOG_RE.test(decoded) || detectSecretsInText(decoded).length > 0) {
+        return `[REDACTED:urlencoded-secret:${seg.length}]`;
+      }
+    } catch {
+      // ignore invalid percent sequence
+    }
+    return seg;
+  });
+
   // Also redact obvious password/token JSON fields
   sanitized = sanitized.replace(
     /("(?:password|token|api[_-]?key|secret|authorization|cookie|private[_-]?key)"\s*:\s*")([^"]{6,})(")/gi,

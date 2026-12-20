@@ -1,6 +1,19 @@
-import { findNodeAtLocation, parse as parseJsonc, parseTree, type Node as JsoncNode } from 'jsonc-parser';
+import {
+  findNodeAtLocation,
+  parse as parseJsonc,
+  parseTree,
+  printParseErrorCode,
+  type Node as JsoncNode,
+} from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
-import type { ClientKind, ParsedMcpServer, SourceLocation, ToolSchemaDefinition } from '../types.js';
+import type {
+  ClientKind,
+  ConfigParseIssue,
+  ConfigParseStatus,
+  ParsedMcpServer,
+  SourceLocation,
+  ToolSchemaDefinition,
+} from '../types.js';
 
 /**
  * Pure JS config parser supporting JSON, JSONC (with line/column offsets for SARIF 2.1.0),
@@ -8,8 +21,10 @@ import type { ClientKind, ParsedMcpServer, SourceLocation, ToolSchemaDefinition 
  */
 
 export interface ConfigParseResult {
+  status: ConfigParseStatus;
   servers: ParsedMcpServer[];
-  warnings: Array<{ file: string; messageEn: string; messageZh: string }>;
+  errors: ConfigParseIssue[];
+  warnings: ConfigParseIssue[];
   usesVsCodeInputVars: boolean;
 }
 
@@ -123,44 +138,97 @@ export function parseMcpConfigText(
   client: ClientKind = 'custom',
 ): ConfigParseResult {
   const servers: ParsedMcpServer[] = [];
-  const warnings: ConfigParseResult['warnings'] = [];
+  const errors: ConfigParseIssue[] = [];
+  const warnings: ConfigParseIssue[] = [];
   const usesVsCodeInputVars = /\$\{input:[^}]+\}/.test(content);
+
+  if (!content.trim()) {
+    const issue: ConfigParseIssue = {
+      file,
+      line: 1,
+      column: 1,
+      messageEn: 'Config file is empty; no MCP servers could be evaluated.',
+      messageZh: '設定檔內容為空白，無法評分任何 MCP 伺服器。',
+    };
+    warnings.push(issue);
+    return { status: 'empty', servers, errors, warnings, usesVsCodeInputVars };
+  }
 
   // Codex TOML config
   if (file.toLowerCase().endsWith('.toml') || client === 'codex') {
     try {
       const parsed = parseToml(content) as Record<string, unknown>;
       const mcpServers = parsed.mcp_servers;
-      if (mcpServers && typeof mcpServers === 'object' && !Array.isArray(mcpServers)) {
+      if (mcpServers !== undefined) {
+        if (!mcpServers || typeof mcpServers !== 'object' || Array.isArray(mcpServers)) {
+          const issue: ConfigParseIssue = {
+            file,
+            messageEn: 'Invalid TOML structure: "mcp_servers" must be a table of server definitions.',
+            messageZh: 'TOML 結構錯誤：「mcp_servers」必須為伺服器定義表（table）。',
+          };
+          errors.push(issue);
+          warnings.push(issue);
+          return { status: 'invalid', servers, errors, warnings, usesVsCodeInputVars };
+        }
         for (const [name, val] of Object.entries(mcpServers as Record<string, unknown>)) {
           if (val && typeof val === 'object' && !Array.isArray(val)) {
             servers.push(normalizeServerEntry(name, val as Record<string, unknown>, client, file));
+          } else {
+            errors.push({
+              file,
+              messageEn: `Invalid server entry "${name}" in mcp_servers (expected table).`,
+              messageZh: `mcp_servers 中的伺服器項目「${name}」格式錯誤（應為 table）。`,
+            });
           }
         }
       }
-      return { servers, warnings, usesVsCodeInputVars };
+      const status: ConfigParseStatus =
+        errors.length > 0 ? (servers.length > 0 ? 'partial' : 'invalid') : servers.length > 0 ? 'ok' : 'empty';
+      return { status, servers, errors, warnings, usesVsCodeInputVars };
     } catch (err) {
-      warnings.push({
+      const issue: ConfigParseIssue = {
         file,
         messageEn: `Failed to parse TOML config: ${(err as Error).message}`,
         messageZh: `無法解析 TOML 設定檔：${(err as Error).message}`,
-      });
-      return { servers, warnings, usesVsCodeInputVars };
+      };
+      errors.push(issue);
+      warnings.push(issue);
+      return { status: 'invalid', servers, errors, warnings, usesVsCodeInputVars };
     }
   }
 
   // JSON / JSONC parsing with AST for SARIF line/col
-  const errors: Array<{ error: number; offset: number; length: number }> = [];
-  const parsed = parseJsonc(content, errors, { allowTrailingComma: true, disallowComments: false }) as unknown;
+  const jsoncErrors: Array<{ error: number; offset: number; length: number }> = [];
+  const parsed = parseJsonc(content, jsoncErrors, { allowTrailingComma: true, disallowComments: false }) as unknown;
   const root = parseTree(content, [], { allowTrailingComma: true, disallowComments: false });
 
-  if (!parsed || typeof parsed !== 'object') {
-    warnings.push({
+  for (const e of jsoncErrors) {
+    const pos = offsetToLineCol(content, e.offset);
+    const codeName = printParseErrorCode(e.error);
+    const issue: ConfigParseIssue = {
       file,
-      messageEn: 'Config is not a valid JSON/JSONC object or tools array.',
-      messageZh: '設定檔不是合法的 JSON/JSONC 物件或工具陣列。',
-    });
-    return { servers, warnings, usesVsCodeInputVars };
+      line: pos.line,
+      column: pos.column,
+      messageEn: `JSON/JSONC syntax error (${codeName}) at line ${pos.line}, column ${pos.column}.`,
+      messageZh: `JSON/JSONC 語法錯誤（${codeName}），位置第 ${pos.line} 行第 ${pos.column} 欄。`,
+    };
+    errors.push(issue);
+    warnings.push(issue);
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    if (errors.length === 0) {
+      const issue: ConfigParseIssue = {
+        file,
+        line: 1,
+        column: 1,
+        messageEn: 'Config is not a valid JSON/JSONC object or tools array.',
+        messageZh: '設定檔不是合法的 JSON/JSONC 物件或工具陣列。',
+      };
+      errors.push(issue);
+      warnings.push(issue);
+    }
+    return { status: 'invalid', servers, errors, warnings, usesVsCodeInputVars };
   }
 
   // Support raw tools/list export: { "tools": [...] } or [...]
@@ -171,23 +239,49 @@ export function parseMcpConfigText(
     if (tools.length > 0) {
       servers.push(normalizeServerEntry('imported-tools', { tools }, client, file));
     }
-    return { servers, warnings, usesVsCodeInputVars };
+    const status: ConfigParseStatus =
+      errors.length > 0 ? (servers.length > 0 ? 'partial' : 'invalid') : servers.length > 0 ? 'ok' : 'empty';
+    return { status, servers, errors, warnings, usesVsCodeInputVars };
   }
 
   const obj = parsed as Record<string, unknown>;
 
   if (Array.isArray(obj.tools) && !obj.mcpServers && !obj.servers) {
     servers.push(normalizeServerEntry(typeof obj.serverName === 'string' ? obj.serverName : 'imported-tools', obj, client, file));
-    return { servers, warnings, usesVsCodeInputVars };
+    const status: ConfigParseStatus = errors.length > 0 ? 'partial' : 'ok';
+    return { status, servers, errors, warnings, usesVsCodeInputVars };
   }
 
   const extractMap = (mapObj: unknown, basePath: Array<string | number>, scopeSuffix = '') => {
-    if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) return;
+    if (mapObj === undefined) return;
+    if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) {
+      const fieldPath = basePath.join('.');
+      const loc = getLocationForPath(content, root, file, basePath);
+      const issue: ConfigParseIssue = {
+        file,
+        line: loc?.startLine,
+        column: loc?.startColumn,
+        messageEn: `Invalid "${fieldPath}" field: expected an object mapping server names to configurations.`,
+        messageZh: `欄位「${fieldPath}」型別錯誤：預期為以伺服器名稱為鍵的物件。`,
+      };
+      errors.push(issue);
+      warnings.push(issue);
+      return;
+    }
     for (const [name, val] of Object.entries(mapObj as Record<string, unknown>)) {
       if (val && typeof val === 'object' && !Array.isArray(val)) {
         const displayName = scopeSuffix ? `${name} (${scopeSuffix})` : name;
         const loc = getLocationForPath(content, root, file, [...basePath, name]);
         servers.push(normalizeServerEntry(displayName, val as Record<string, unknown>, client, file, loc));
+      } else {
+        const loc = getLocationForPath(content, root, file, [...basePath, name]);
+        errors.push({
+          file,
+          line: loc?.startLine,
+          column: loc?.startColumn,
+          messageEn: `Invalid server entry "${name}" under "${basePath.join('.')}" (expected object).`,
+          messageZh: `「${basePath.join('.')}」下的伺服器項目「${name}」格式錯誤（應為物件）。`,
+        });
       }
     }
   };
@@ -210,7 +304,7 @@ export function parseMcpConfigText(
     for (const [projPath, projVal] of Object.entries(obj.projects as Record<string, unknown>)) {
       if (projVal && typeof projVal === 'object' && !Array.isArray(projVal)) {
         const pObj = projVal as Record<string, unknown>;
-        if (pObj.mcpServers) {
+        if (pObj.mcpServers !== undefined) {
           const shortProj = projPath.split(/[/\\]/).filter(Boolean).slice(-1)[0] ?? projPath;
           extractMap(pObj.mcpServers, ['projects', projPath, 'mcpServers'], shortProj);
         }
@@ -218,5 +312,7 @@ export function parseMcpConfigText(
     }
   }
 
-  return { servers, warnings, usesVsCodeInputVars };
+  const status: ConfigParseStatus =
+    errors.length > 0 ? (servers.length > 0 ? 'partial' : 'invalid') : servers.length > 0 ? 'ok' : 'empty';
+  return { status, servers, errors, warnings, usesVsCodeInputVars };
 }

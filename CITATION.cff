@@ -1,11 +1,19 @@
 cff-version: 1.2.0
 message: "If you use Passarch or Passarch-Bench in your research, audits, or publications, please cite it as below."
 title: "Passarch: Local AI Agent Security Auditor, Shared-State Runtime Guard, and Reproducible Privacy/Injection Benchmark"
-version: "1.0.0"
+version: "1.0.1"
+doi: "10.5281/zenodo.25443275"
 date-released: "2026-12-20"
 license: "Apache-2.0"
 repository-code: "https://github.com/passforai/passarch"
 url: "https://passforai.org/passarch/"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25443275"
+    description: "Version 1.0.1 archival deposit on CERN Zenodo (PassForAI community)"
+  - type: doi
+    value: "10.5281/zenodo.25443274"
+    description: "Concept DOI representing all versions of Passarch on CERN Zenodo"
 authors:
   - family-names: "Chen"
     given-names: "Bao-Wen"

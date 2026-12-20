@@ -26,6 +26,11 @@ export function formatAuditTerminal(report: AuditReport, options?: { lang?: Loca
         ? ANSI.yellow
         : ANSI.red;
 
+  const gradeSummary =
+    report.grade === 'N/A'
+      ? `${report.grade} (${report.parseStatus ?? 'invalid'})`
+      : `${report.grade} (${report.score}/100)`;
+
   lines.push(
     paint(
       isZh ? 'Passarch 本地 AI Agent 安全體檢報告（100% 離線）' : 'Passarch Local AI Agent Security Audit (100% Offline)',
@@ -34,7 +39,7 @@ export function formatAuditTerminal(report: AuditReport, options?: { lang?: Loca
     ),
   );
   lines.push(
-    `${isZh ? '評級' : 'Grade'}: ${paint(`${report.grade} (${report.score}/100)`, `${ANSI.bold}${gradeColor}`, c)}  |  ` +
+    `${isZh ? '評級' : 'Grade'}: ${paint(gradeSummary, `${ANSI.bold}${gradeColor}`, c)}  |  ` +
       `${isZh ? '伺服器' : 'Servers'}: ${report.serversCount}  |  ` +
       `${isZh ? '致命三角路徑' : 'Trifecta'}: ${report.trifectaPaths.length}  |  ` +
       `${isZh ? '預估 Tokens' : 'Est. Tokens'}: ~${report.tokenEstimate.minTokens.toLocaleString()}-${report.tokenEstimate.maxTokens.toLocaleString()}`,

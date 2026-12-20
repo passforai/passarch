@@ -181,6 +181,13 @@ export async function probeStdioServer(
       }
     };
 
+    let nextReqId = 2;
+    let activeListReqId = -1;
+    const collectedTools: ToolSchemaDefinition[] = [];
+    const seenCursors = new Set<string>();
+    const MAX_PAGES = 50;
+    let pageCount = 0;
+
     child.stdout?.setEncoding('utf8');
     child.stdout?.on('data', (chunk: string) => {
       buffer += chunk;
@@ -190,11 +197,16 @@ export async function probeStdioServer(
         const trimmed = line.trim();
         if (!trimmed.startsWith('{')) continue;
         try {
-          const msg = JSON.parse(trimmed) as { id?: number; result?: Record<string, unknown>; error?: { message?: string } };
+          const msg = JSON.parse(trimmed) as {
+            id?: number;
+            result?: { tools?: ToolSchemaDefinition[]; nextCursor?: unknown };
+            error?: { message?: string };
+          };
           if (msg.id === 1 && msg.result) {
             sendMsg({ jsonrpc: '2.0', method: 'notifications/initialized' });
-            sendMsg({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-          } else if (msg.id === 2) {
+            activeListReqId = nextReqId++;
+            sendMsg({ jsonrpc: '2.0', id: activeListReqId, method: 'tools/list', params: {} });
+          } else if (msg.id === activeListReqId) {
             if (msg.error) {
               finish({
                 serverName: server.name,
@@ -204,20 +216,34 @@ export async function probeStdioServer(
                 partialEnvWarning: !options?.withEnv,
               });
             } else {
-              const rawTools = Array.isArray(msg.result?.tools) ? (msg.result.tools as ToolSchemaDefinition[]) : [];
-              finish({
-                serverName: server.name,
-                ok: true,
-                tools: rawTools.map((t) => ({
+              const rawTools = Array.isArray(msg.result?.tools) ? msg.result.tools : [];
+              for (const t of rawTools) {
+                collectedTools.push({
                   name: String(t.name),
                   description: typeof t.description === 'string' ? t.description : undefined,
                   inputSchema:
                     t.inputSchema && typeof t.inputSchema === 'object'
                       ? (t.inputSchema as Record<string, unknown>)
                       : undefined,
-                })),
-                partialEnvWarning: !options?.withEnv,
-              });
+                });
+              }
+              pageCount++;
+              const nextCursor =
+                typeof msg.result?.nextCursor === 'string' && msg.result.nextCursor.length > 0
+                  ? msg.result.nextCursor
+                  : undefined;
+              if (nextCursor && !seenCursors.has(nextCursor) && pageCount < MAX_PAGES) {
+                seenCursors.add(nextCursor);
+                activeListReqId = nextReqId++;
+                sendMsg({ jsonrpc: '2.0', id: activeListReqId, method: 'tools/list', params: { cursor: nextCursor } });
+              } else {
+                finish({
+                  serverName: server.name,
+                  ok: true,
+                  tools: collectedTools,
+                  partialEnvWarning: !options?.withEnv,
+                });
+              }
             }
           }
         } catch {

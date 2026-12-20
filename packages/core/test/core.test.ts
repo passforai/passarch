@@ -9,10 +9,13 @@ import {
   evaluateToolCall,
   parseMcpConfigText,
   recordToolResult,
+  redactForLog,
   runStaticAudit,
   scanTextForPoisoning,
   verifyServerToolsAgainstLock,
   wilsonConfidenceInterval,
+  extractOutboundDestinations,
+  applyTaintDecay,
 } from '../src/index.js';
 
 describe('@passforai/passarch-core', () => {
@@ -258,5 +261,81 @@ describe('@passforai/passarch-core', () => {
     expect(ci.point).toBe(0.5);
     expect(ci.low).toBeGreaterThan(0.2);
     expect(ci.high).toBeLessThan(0.8);
+  });
+
+  it('rejects unpaired UTF-16 surrogates in RFC 8785 JCS (P2-08)', () => {
+    expect(() => canonicalizeJcs('\uD800')).toThrow(TypeError);
+    expect(() => canonicalizeJcs({ ['bad\uDC00']: 1 })).toThrow(TypeError);
+    expect(canonicalizeJcs({ emoji: '👨‍👩‍👧‍👦' })).toContain('emoji');
+  });
+
+  it('redacts plaintext, Base64-encoded, and URL-encoded canaries in logs', () => {
+    const canary = 'PASSARCH_CANARY_WRAP_5555';
+    const b64 = Buffer.from(canary).toString('base64');
+    const urlEnc = encodeURIComponent(canary);
+    const out = redactForLog({ body: b64, q: urlEnc, raw: canary }, 600);
+    expect(out).not.toContain(canary);
+    expect(out).not.toContain(b64);
+    expect(out).not.toContain(urlEnc);
+    expect(out).toContain('[REDACTED:base64-secret:');
+  });
+
+  it('never grades malformed or empty configs as A 100/100 (P1-06)', async () => {
+    const broken = parseMcpConfigText('{"mcpServers": { "a": ', 'broken.json', 'claude-code');
+    expect(broken.status).toBe('invalid');
+    expect(broken.errors.length).toBeGreaterThan(0);
+    const brokenReport = await runStaticAudit({
+      servers: broken.servers,
+      clientsScanned: ['claude-code'],
+      parseErrors: broken.errors,
+      parseStatus: broken.status,
+    });
+    expect(brokenReport.grade).toBe('N/A');
+    expect(brokenReport.score).toBe(0);
+    expect(brokenReport.findings.some((f) => f.ruleId === 'mcp09-config-parse-error')).toBe(true);
+
+    const empty = parseMcpConfigText('   ', 'empty.json', 'custom');
+    expect(empty.status).toBe('empty');
+    const emptyReport = await runStaticAudit({
+      servers: empty.servers,
+      clientsScanned: ['custom'],
+      parseErrors: empty.errors,
+      parseStatus: empty.status,
+    });
+    expect(emptyReport.grade).toBe('N/A');
+  });
+
+  it('enforces approval expiration (P2-04), taintDecayCalls (P2-05), and slashless URL host parsing (P2-06)', async () => {
+    const { destinations, urls } = extractOutboundDestinations({ url: 'https://docs.example?q=1&x=2' });
+    expect(destinations).toContain('docs.example');
+    expect(urls[0]!.host).toBe('docs.example');
+    expect(urls[0]!.query).toBe('q=1&x=2');
+
+    const config = { ...DEFAULT_PASSARCH_CONFIG, mode: 'confirm' as const, taintDecayCalls: 2 };
+    const state = createSessionState('sess-decay');
+    await recordToolResult(
+      state,
+      { sessionId: 'sess-decay', serverName: 'fetch', toolName: 'web_fetch', contentText: 'external page' },
+      config,
+    );
+    expect(state.taintedByUntrusted.length).toBe(1);
+    state.callCount = 2;
+    applyTaintDecay(state, config);
+    expect(state.taintedByUntrusted.length).toBe(0);
+
+    // Expired approval grant must be rejected
+    state.pendingApprovals['PA-DEAD01'] = {
+      code: 'PA-DEAD01',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      expiresAt: '2026-01-01T00:10:00.000Z',
+      scope: 'once',
+      sessionId: 'sess-decay',
+      serverName: 'gmail',
+      toolName: 'send_email',
+      argsHash: 'abc',
+      approved: false,
+    };
+    expect(approveGrantInState(state, 'PA-DEAD01', 'once')).toBeUndefined();
+    expect(state.pendingApprovals['PA-DEAD01']).toBeUndefined();
   });
 });
