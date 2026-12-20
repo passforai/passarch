@@ -1,0 +1,19 @@
+{
+  "name": "@passforai/passarch-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-tracking static web experience for Passarch (mounted at passforai.org/passarch/): interactive benchmark scorecard and 100% browser-local offline MCP config inspector.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4322"
+  },
+  "dependencies": {
+    "@passforai/passarch-core": "1.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}

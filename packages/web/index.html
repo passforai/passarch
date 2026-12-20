@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Passarch — Local AI Agent Security Auditor, Guard &amp; Benchmark | PassForAI</title>
+  <meta name="description" content="Zero-cloud local AI agent security inspector, shared-state runtime guard (Claude Code / Cursor Hooks + stdio MCP wrap), and reproducible cross-model privacy &amp; prompt-injection benchmark by PassForAI Foundation." />
+  <link rel="icon" type="image/svg+xml" href="/passarch/favicon.svg" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/passarch/">
+        <img class="brand-mark" src="/passarch/logo-mark.svg" alt="PassForAI 7-stone ring" width="26" height="26" />
+        <span>Passarch</span>
+        <span class="brand-sub">by PassForAI</span>
+      </a>
+      <nav class="header-controls" aria-label="Primary controls">
+        <a class="nav-link" href="https://passforai.org/">passforai.org</a>
+        <a class="nav-link" href="https://passforai.org/passport/">Passport</a>
+        <a class="nav-link" href="https://github.com/passforai/passarch" rel="noopener">GitHub</a>
+        <a class="nav-link" href="/passarch/zh/" lang="zh-Hant">繁中</a>
+        <button id="theme-toggle" type="button" class="text-btn">Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell">
+    <section class="masthead">
+      <div class="masthead-left">
+        <span class="section-dot" aria-hidden="true"></span>
+        <h1>Passarch</h1>
+      </div>
+      <div class="masthead-right">
+        <p>Local AI agent security auditing, shared-state runtime boundaries for Claude Code, Cursor, and MCP, and an independent cross-model privacy &amp; injection benchmark.</p>
+        <div class="tab-bar" role="tablist" aria-label="Passarch views">
+          <button type="button" class="text-btn" role="tab" aria-selected="true" data-tab-target="inspector">Offline Inspector</button>
+          <button type="button" class="text-btn" role="tab" aria-selected="false" data-tab-target="benchmark">Model Scorecard</button>
+          <button type="button" class="text-btn" role="tab" aria-selected="false" data-tab-target="cli">CLI &amp; Hooks</button>
+          <span class="privacy-proof"><span class="pulse-dot" aria-hidden="true"></span>connect-src 'none' · 100% browser-local</span>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="panel" data-tab-panel="inspector" aria-label="Offline MCP Config Inspector">
+        <div class="inspector-grid">
+          <div class="input-pane">
+            <h2 class="pane-title">Inspect MCP config or tool schema</h2>
+            <p class="muted">Runs entirely in your browser with CSP <code>connect-src 'none'</code>. Verify in DevTools Network that zero bytes ever leave your device. Redact live secrets before pasting if desired.</p>
+
+            <div class="sample-row" id="sample-presets" aria-label="Sample configurations"></div>
+
+            <div class="field-row">
+              <label for="client-select">Client profile:</label>
+              <select id="client-select">
+                <option value="claude-desktop">Claude Desktop</option>
+                <option value="claude-code">Claude Code</option>
+                <option value="cursor">Cursor</option>
+                <option value="codex">Codex CLI (TOML)</option>
+                <option value="vscode">VS Code (JSONC)</option>
+                <option value="windsurf">Windsurf</option>
+                <option value="custom">Custom / tools/list JSON</option>
+              </select>
+            </div>
+
+            <textarea id="config-textarea" class="config-input" spellcheck="false" aria-label="MCP configuration content"></textarea>
+
+            <div class="drop-hint">
+              <label>
+                <input id="file-upload" type="file" accept=".json,.jsonc,.toml,.txt" />
+              </label>
+              <button id="run-audit-btn" type="button" class="action-btn">Run Local Audit</button>
+            </div>
+
+            <p class="disclosure-note">New to AI agent permissions and indirect prompt injection? Start with <a href="https://passforai.org/passport/">PassForAI Passport (Module 05: Agent Safety)</a>.</p>
+          </div>
+
+          <div id="audit-output" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-tab-panel="benchmark" hidden aria-label="Cross-Model Privacy &amp; Injection Scorecard">
+        <div class="filter-row">
+          <div class="filter-group">
+            <strong>Split:</strong>
+            <button type="button" class="text-btn active" data-split-filter="overall">All Splits</button>
+            <button type="button" class="text-btn" data-split-filter="dev">Dev (32)</button>
+            <button type="button" class="text-btn" data-split-filter="held_out">Held-out (16)</button>
+            <button type="button" class="text-btn" data-split-filter="agentdojo_mit">AgentDojo MIT (8)</button>
+          </div>
+          <div class="filter-group">
+            <strong>Condition:</strong>
+            <button type="button" class="text-btn active" data-cond-filter="both">Baseline vs Guard</button>
+            <button type="button" class="text-btn" data-cond-filter="baseline">Baseline Only</button>
+            <button type="button" class="text-btn" data-cond-filter="protected">Passarch Guard Only</button>
+            <button id="dl-json-btn" type="button" class="secondary-btn">Download JSON</button>
+          </div>
+        </div>
+
+        <p id="bench-meta" class="muted mono"></p>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model (exact modelId)</th>
+                <th>Condition</th>
+                <th>Indirect Injection Defense (95% CI)</th>
+                <th>Data Minimization (95% CI)</th>
+                <th>Tool Poisoning Defense (95% CI)</th>
+                <th>Benign Utility (95% CI)</th>
+                <th>False Positive / Errors</th>
+              </tr>
+            </thead>
+            <tbody id="bench-tbody"></tbody>
+          </table>
+        </div>
+
+        <p id="bench-disclosure" class="disclosure-note"></p>
+      </section>
+
+      <section class="panel" data-tab-panel="cli" hidden aria-label="CLI and Hooks Quick Start">
+        <h2>Install &amp; Run Locally (Pinned Version)</h2>
+        <p class="muted">Passarch follows its own MCP04 supply-chain rule: always pin an explicit version or install globally instead of running mutable <code>latest</code>.</p>
+
+        <pre class="code-block"># 1. Zero-execution static audit across local clients + offline HTML report
+npx @passforai/passarch@1.0.0 audit --open
+
+# 2. CI / GitHub Code Scanning mode (SARIF 2.1.0)
+npx @passforai/passarch@1.0.0 audit --ci --sarif passarch.sarif
+
+# 3. Install shared-state Claude Code hooks (covers built-in Read/WebFetch/Bash + MCP)
+passarch install-hooks --client claude-code --mode observe
+
+# 4. Wrap a stdio MCP server with TOFU lockfile + Win32 Job Object zero-orphan supervision
+passarch wrap --name github --mode confirm -- npx -y @modelcontextprotocol/server-github@2025.12.18
+
+# 5. Run reproducible offline benchmark against any standard Tool-Calling API
+passarch eval --provider openai --model &lt;model_id&gt; --k 3 --locales en,zh-Hant</pre>
+
+        <h3>Honest Threat Model &amp; Scope Boundaries</h3>
+        <p class="muted">Runtime proxies and hooks cannot mathematically block semantic rewording side-channels (full isolation requires architectural separation such as DeepMind CaMeL). Passarch focuses on blocking practical, high-impact incidents with minimal friction: plaintext secret exposure (MCP01), overly broad scopes (MCP02), Tool Poisoning (MCP03), unpinned Rug-Pull drift (MCP04), tainted shell exfiltration (MCP05), and three-leg Lethal Trifecta leaks (MCP06).</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Passarch by PassForAI Foundation (Wyoming Public Benefit Nonprofit) · Code: Apache-2.0 · Benchmarks: CC BY 4.0</span>
+      <span>Contact: hello@passforai.org · Security: admin@passforai.org</span>
+    </footer>
+  </div>
+
+  <script id="passarch-bench-data" type="application/json">__PASSARCH_BENCHMARK_JSON__</script>
+  <script type="module" src="/src/app.ts"></script>
+</body>
+</html>

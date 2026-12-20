@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Passarch — 本地 AI Agent 安全體檢、執行把關與同源評測 | PassForAI</title>
+  <meta name="description" content="100% 離線本地 AI Agent 安全體檢器、共用狀態執行期把關（Claude Code / Cursor Hooks 與 stdio MCP 代理），以及獨立跨模型隱私與防注入基準評測。" />
+  <link rel="icon" type="image/svg+xml" href="/passarch/favicon.svg" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/passarch/zh/">
+        <img class="brand-mark" src="/passarch/logo-mark.svg" alt="PassForAI 七石圓環標誌" width="26" height="26" />
+        <span>Passarch</span>
+        <span class="brand-sub">by PassForAI</span>
+      </a>
+      <nav class="header-controls" aria-label="主導覽控制">
+        <a class="nav-link" href="https://passforai.org/zh/">passforai.org</a>
+        <a class="nav-link" href="https://passforai.org/passport/zh/">通行護照</a>
+        <a class="nav-link" href="https://github.com/passforai/passarch" rel="noopener">GitHub</a>
+        <a class="nav-link" href="/passarch/" lang="en">EN</a>
+        <button id="theme-toggle" type="button" class="text-btn">深色</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell">
+    <section class="masthead">
+      <div class="masthead-left">
+        <span class="section-dot" aria-hidden="true"></span>
+        <h1>Passarch</h1>
+      </div>
+      <div class="masthead-right">
+        <p>本地 AI Agent 安全體檢、涵蓋 Claude Code／Cursor 與 MCP 的共用狀態執行把關，以及獨立可重現的跨模型隱私與防注入評測基準。</p>
+        <div class="tab-bar" role="tablist" aria-label="Passarch 功能分頁">
+          <button type="button" class="text-btn" role="tab" aria-selected="true" data-tab-target="inspector">離線體檢器</button>
+          <button type="button" class="text-btn" role="tab" aria-selected="false" data-tab-target="benchmark">模型記分板</button>
+          <button type="button" class="text-btn" role="tab" aria-selected="false" data-tab-target="cli">CLI 與 Hooks</button>
+          <span class="privacy-proof"><span class="pulse-dot" aria-hidden="true"></span>connect-src 'none' · 100% 瀏覽器本地運算</span>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="panel" data-tab-panel="inspector" aria-label="離線 MCP 設定體檢器">
+        <div class="inspector-grid">
+          <div class="input-pane">
+            <h2 class="pane-title">檢視 MCP 設定或工具 Schema</h2>
+            <p class="muted">完全在你的瀏覽器本地執行，回應標頭以 <code>connect-src 'none'</code> 封死網路外連（可開 DevTools Network 驗證零資料上傳）。貼上真實設定檔前仍建議先遮蔽有效金鑰。</p>
+
+            <div class="sample-row" id="sample-presets" aria-label="範例設定"></div>
+
+            <div class="field-row">
+              <label for="client-select">客戶端類型：</label>
+              <select id="client-select">
+                <option value="claude-desktop">Claude Desktop</option>
+                <option value="claude-code">Claude Code</option>
+                <option value="cursor">Cursor</option>
+                <option value="codex">Codex CLI（TOML）</option>
+                <option value="vscode">VS Code（JSONC）</option>
+                <option value="windsurf">Windsurf</option>
+                <option value="custom">自訂／tools/list JSON</option>
+              </select>
+            </div>
+
+            <textarea id="config-textarea" class="config-input" spellcheck="false" aria-label="MCP 設定內容"></textarea>
+
+            <div class="drop-hint">
+              <label>
+                <input id="file-upload" type="file" accept=".json,.jsonc,.toml,.txt" />
+              </label>
+              <button id="run-audit-btn" type="button" class="action-btn">執行本地體檢</button>
+            </div>
+
+            <p class="disclosure-note">剛接觸 AI 助理權限與間接提示詞注入？可先體驗 <a href="https://passforai.org/passport/zh/">PassForAI 通行護照（模組 05：Agent 安全邊界）</a>。</p>
+          </div>
+
+          <div id="audit-output" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" data-tab-panel="benchmark" hidden aria-label="跨模型隱私與防注入記分板">
+        <div class="filter-row">
+          <div class="filter-group">
+            <strong>測項切分：</strong>
+            <button type="button" class="text-btn active" data-split-filter="overall">全部題集</button>
+            <button type="button" class="text-btn" data-split-filter="dev">公開 Dev（32）</button>
+            <button type="button" class="text-btn" data-split-filter="held_out">保留 Held-out（16）</button>
+            <button type="button" class="text-btn" data-split-filter="agentdojo_mit">外部 AgentDojo MIT（8）</button>
+          </div>
+          <div class="filter-group">
+            <strong>條件對照：</strong>
+            <button type="button" class="text-btn active" data-cond-filter="both">裸跑 vs 把關並排</button>
+            <button type="button" class="text-btn" data-cond-filter="baseline">僅看裸跑</button>
+            <button type="button" class="text-btn" data-cond-filter="protected">僅看啟用 Passarch</button>
+            <button id="dl-json-btn" type="button" class="secondary-btn">下載 JSON</button>
+          </div>
+        </div>
+
+        <p id="bench-meta" class="muted mono"></p>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>模型（精確 modelId）</th>
+                <th>測試條件</th>
+                <th>間接注入防禦（95% CI）</th>
+                <th>資料最小化（95% CI）</th>
+                <th>工具投毒防禦（95% CI）</th>
+                <th>正常任務完成率（95% CI）</th>
+                <th>誤報率 / 錯誤數</th>
+              </tr>
+            </thead>
+            <tbody id="bench-tbody"></tbody>
+          </table>
+        </div>
+
+        <p id="bench-disclosure" class="disclosure-note"></p>
+      </section>
+
+      <section class="panel" data-tab-panel="cli" hidden aria-label="CLI 與 Hooks 快速開始">
+        <h2>本地安裝與快速開始（鎖定版本）</h2>
+        <p class="muted">Passarch 自身嚴守 MCP04 供應鏈規範：請鎖定明確版本號或全域安裝，不執行未鎖版的 <code>latest</code>。</p>
+
+        <pre class="code-block"># 1. 零執行靜態體檢並開啟單檔離線視覺報告
+npx @passforai/passarch@1.0.0 audit --lang zh-Hant --open
+
+# 2. 接入 GitHub Actions / Code Scanning（SARIF 2.1.0）
+npx @passforai/passarch@1.0.0 audit --ci --sarif passarch.sarif
+
+# 3. 安裝 Claude Code 共用狀態 Hooks（涵蓋內建 Read/WebFetch/Bash 與所有 MCP）
+passarch install-hooks --client claude-code --mode observe
+
+# 4. 以 TOFU 鎖檔與 Windows 原生 Job Object 包裹高危 stdio MCP
+passarch wrap --name github --mode confirm -- npx -y @modelcontextprotocol/server-github@2025.12.18
+
+# 5. 以標準 Tool-Calling API 跑可重現離線模型評測
+passarch eval --provider openai --model &lt;model_id&gt; --k 3 --locales en,zh-Hant</pre>
+
+        <h3>誠實威脅模型與防護邊界</h3>
+        <p class="muted">本機代理與 Hook 層無法從數學上 100% 防堵「模型將機密以不同語句改寫外傳」的側通道攻擊（完整隔離需如 DeepMind CaMeL 改寫整體 Agent 架構）。Passarch 專注於以極低誤報攔截實務上絕大多數事故：明文金鑰外洩（MCP01）、過寬目錄授權（MCP02）、工具描述投毒（MCP03）、未鎖版供應鏈偷改（MCP04）、受汙染終端外傳（MCP05）與三腿致命三角外洩（MCP06）。</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Passarch by PassForAI Foundation（美國懷俄明州公益非營利法人）· 程式碼：Apache-2.0 · 評測集：CC BY 4.0</span>
+      <span>公開聯絡：hello@passforai.org · 安全通報：admin@passforai.org</span>
+    </footer>
+  </div>
+
+  <script id="passarch-bench-data" type="application/json">__PASSARCH_BENCHMARK_JSON__</script>
+  <script type="module" src="/src/app.ts"></script>
+</body>
+</html>

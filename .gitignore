@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+packages/web/.vite/
+packages/cli/dist/
+packages/core/dist/
+results/local-*.json

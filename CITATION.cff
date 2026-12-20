@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Passarch or Passarch-Bench in your research, audits, or publications, please cite it as below."
+title: "Passarch: Local AI Agent Security Auditor, Shared-State Runtime Guard, and Reproducible Privacy/Injection Benchmark"
+version: "1.0.0"
+date-released: "2026-12-20"
+license: "Apache-2.0"
+repository-code: "https://github.com/passforai/passarch"
+url: "https://passforai.org/passarch/"
+authors:
+  - family-names: "Chen"
+    given-names: "Bao-Wen"
+    orcid: "https://orcid.org/0009-0005-4326-0069"
+    email: "bowen@passforai.org"
+    affiliation: "PassForAI Foundation"
+keywords:
+  - "AI Agent Security"
+  - "Model Context Protocol"
+  - "OWASP MCP Top 10"
+  - "Prompt Injection"
+  - "Data Minimization"
+  - "Taint Tracking"
+  - "Evaluation Benchmark"

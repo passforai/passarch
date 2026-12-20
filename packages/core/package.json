@@ -1,0 +1,45 @@
+{
+  "name": "@passforai/passarch-core",
+  "version": "1.0.0",
+  "description": "Zero-cloud local AI agent security scanner, Lethal Trifecta graph, dynamic taint policy engine, and RFC 8785 lockfile verifier (browser & Node compatible).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/passforai/passarch.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://passforai.org/passarch/",
+  "bugs": "https://github.com/passforai/passarch/issues",
+  "keywords": [
+    "mcp",
+    "ai-security",
+    "agent-security",
+    "owasp-mcp",
+    "prompt-injection",
+    "taint-tracking",
+    "passforai",
+    "passarch"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --sourcemap --target es2022",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "smol-toml": "^1.3.1"
+  }
+}

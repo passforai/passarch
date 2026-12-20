@@ -1,0 +1,46 @@
+{
+  "name": "@passforai/passarch",
+  "version": "1.0.0",
+  "description": "Local AI agent security auditor, shared-state runtime guard (Claude Code / Cursor Hooks + stdio MCP wrap), TOFU lockfile verifier, and reproducible privacy/injection benchmark.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "passarch": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/passforai/passarch.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://passforai.org/passarch/",
+  "bugs": "https://github.com/passforai/passarch/issues",
+  "keywords": [
+    "mcp",
+    "ai-security",
+    "claude-code",
+    "cursor",
+    "prompt-injection",
+    "owasp-mcp",
+    "agent-benchmark",
+    "passforai",
+    "passarch"
+  ],
+  "scripts": {
+    "build": "tsup src/bin.ts src/index.ts --format esm --dts --clean --sourcemap --target node22",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@passforai/passarch-core": "1.0.0",
+    "yaml": "^2.7.0"
+  }
+}

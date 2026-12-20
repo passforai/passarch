@@ -1,0 +1,10 @@
+name = "passforai-passarch-router"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+routes = [
+  { pattern = "passforai.org/passarch", zone_name = "passforai.org" },
+  { pattern = "passforai.org/passarch/*", zone_name = "passforai.org" },
+  { pattern = "passforai.org/zh/passarch", zone_name = "passforai.org" },
+  { pattern = "passforai.org/zh/passarch/*", zone_name = "passforai.org" }
+]
