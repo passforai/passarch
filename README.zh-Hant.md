@@ -1,5 +1,8 @@
 # Passarch（繁體中文說明）
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18470/badge)](https://www.bestpractices.dev/projects/18470)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25443275.svg)](https://doi.org/10.5281/zenodo.25443275)
+
 **100% 本機離線的 AI Agent 安全體檢器、共用狀態執行期把關工具（Claude Code / Cursor Hooks ＋ stdio MCP 代理），以及獨立可重現的跨模型隱私與防注入評測基準。**
 
 由 **[PassForAI Foundation](https://passforai.org/zh/)**（美國懷俄明州公益非營利法人）維護；程式碼採 **Apache-2.0**、評測資料集採 **CC BY 4.0**（外部對照子集沿用 **MIT**）。

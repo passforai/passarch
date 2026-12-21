@@ -1,5 +1,8 @@
 # Passarch
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18470/badge)](https://www.bestpractices.dev/projects/18470)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25443275.svg)](https://doi.org/10.5281/zenodo.25443275)
+
 **Local AI agent security auditor, shared-state runtime guard (Claude Code / Cursor Hooks + stdio MCP wrap), and reproducible cross-model privacy & prompt-injection benchmark.**
 
 *An open-source digital public good by [PassForAI Foundation](https://passforai.org/) (Wyoming Public Benefit Nonprofit, Apache-2.0 code / CC BY 4.0 benchmarks).*
