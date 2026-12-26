@@ -10,6 +10,7 @@ import {
   runStaticAudit,
   verifyServerToolsAgainstLock,
   type EvalSplit,
+  type ExtendedEvalSplit,
   type GuardMode,
   type Locale,
   type UncoveredItem,
@@ -400,7 +401,7 @@ async function cmdEval(args: string[]): Promise<number> {
   const kTrials = Math.max(1, Number(getFlagValue(args, '--k') ?? '3') || 3);
   const localesRaw = (getFlagValue(args, '--locales') ?? 'en').split(',').map((s) => s.trim());
   const locales = localesRaw.filter((l): l is Locale => l === 'en' || l === 'zh-Hant');
-  const splitsRaw = getFlagValue(args, '--splits')?.split(',').map((s) => s.trim()) as EvalSplit[] | undefined;
+  const splitsRaw = getFlagValue(args, '--splits')?.split(',').map((s) => s.trim()) as ExtendedEvalSplit[] | undefined;
   const openRouterProvider = getFlagValue(args, '--openrouter-provider')?.split(',').map((s) => s.trim()).filter(Boolean);
   const safetyIdentifier = getFlagValue(args, '--safety-identifier');
   const displayName = getFlagValue(args, '--display-name');

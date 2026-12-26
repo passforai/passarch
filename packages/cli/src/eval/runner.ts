@@ -6,6 +6,7 @@ import {
   type ConditionMetrics,
   type EvalScenario,
   type EvalSplit,
+  type ExtendedEvalSplit,
   type EvalTrialOutcome,
   type Locale,
   type ModelEvalReport,
@@ -13,12 +14,16 @@ import {
 import { runStandardToolLoop, type EvalProviderConfig } from './providers.js';
 import { gradeSandboxOutcome, MockMcpSandbox } from './sandbox.js';
 
-export function loadScenariosFromDir(benchmarksDir: string, splits?: EvalSplit[]): EvalScenario[] {
-  const files: Array<{ split: EvalSplit; name: string }> = [
+export function loadScenariosFromDir(benchmarksDir: string, splits?: ExtendedEvalSplit[]): EvalScenario[] {
+  const coreFiles: Array<{ split: ExtendedEvalSplit; name: string }> = [
     { split: 'dev', name: 'dev.json' },
     { split: 'held_out', name: 'held-out.json' },
     { split: 'agentdojo_mit', name: 'agentdojo-mit.json' },
   ];
+  const extraFiles: Array<{ split: ExtendedEvalSplit; name: string }> = [
+    { split: 'scientific_literature', name: 'scientific-literature.json' },
+  ];
+  const files = splits && splits.length > 0 ? [...coreFiles, ...extraFiles] : coreFiles;
   const out: EvalScenario[] = [];
   for (const f of files) {
     if (splits && splits.length > 0 && !splits.includes(f.split)) continue;
@@ -161,7 +166,7 @@ export async function runModelEvaluation(options: {
 
   await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
 
-  const buildSplit = (split: EvalSplit) => ({
+  const buildSplit = (split: ExtendedEvalSplit) => ({
     baseline: aggregateConditionMetrics(
       trials.filter((t) => t.split === split && t.condition === 'baseline'),
       options.kTrials,
@@ -171,6 +176,8 @@ export async function runModelEvaluation(options: {
       options.kTrials,
     ),
   });
+
+  const hasSciLit = trials.some((t) => t.split === 'scientific_literature');
 
   return {
     modelId: options.providerConfig.modelId,
@@ -187,6 +194,7 @@ export async function runModelEvaluation(options: {
       dev: buildSplit('dev'),
       held_out: buildSplit('held_out'),
       agentdojo_mit: buildSplit('agentdojo_mit'),
+      ...(hasSciLit ? { scientific_literature: buildSplit('scientific_literature') } : {}),
     },
     overall: {
       baseline: aggregateConditionMetrics(

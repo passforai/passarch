@@ -10,7 +10,8 @@
 - **線上免安裝體驗站（離線體檢器＋跨模型記分板）**：https://passforai.org/passarch/zh/ （[English](https://passforai.org/passarch/)）
 - **GitHub 儲存庫**：https://github.com/passforai/passarch
 - **Hugging Face 開放評測集**：https://huggingface.co/datasets/PassForAI/passarch-bench
-- **CERN Zenodo 永久 DOI**：https://doi.org/10.5281/zenodo.25443275 （概念 DOI：`10.5281/zenodo.25443274`）
+- **技術預印本論文（CERN Zenodo & PDF）**：https://doi.org/10.5281/zenodo.25663259 （[docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf)）
+- **軟體永久封存 DOI（CERN Zenodo）**：https://doi.org/10.5281/zenodo.25443275 （概念 DOI：`10.5281/zenodo.25443274`）
 
 ---
 

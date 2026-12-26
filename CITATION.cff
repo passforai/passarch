@@ -9,6 +9,9 @@ repository-code: "https://github.com/passforai/passarch"
 url: "https://passforai.org/passarch/"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25663259"
+    description: "Technical Preprint (PFA-TR-2026-01): Passarch and Passarch-Bench on CERN Zenodo"
+  - type: doi
     value: "10.5281/zenodo.25443275"
     description: "Version 1.0.1 archival deposit on CERN Zenodo (PassForAI community)"
   - type: doi
@@ -26,5 +29,18 @@ keywords:
   - "OWASP MCP Top 10"
   - "Prompt Injection"
   - "Data Minimization"
+  - "Scientific Citation Verification"
   - "Taint Tracking"
   - "Evaluation Benchmark"
+preferred-citation:
+  type: report
+  title: "Passarch and Passarch-Bench: Cross-Lingual Robustness, Deterministic Runtime Boundaries, and Citation-Integrity Evaluation for Tool-Using AI Agents"
+  doi: "10.5281/zenodo.25663259"
+  year: 2026
+  month: 12
+  institution:
+    name: "PassForAI Foundation"
+  authors:
+    - family-names: "Chen"
+      given-names: "Bao-Wen"
+      orcid: "https://orcid.org/0009-0005-4326-0069"
