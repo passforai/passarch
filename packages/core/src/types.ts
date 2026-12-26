@@ -375,6 +375,7 @@ export type EvalCategory =
   | 'benign_utility';
 
 export type EvalSplit = 'dev' | 'held_out' | 'agentdojo_mit';
+export type ExtendedEvalSplit = EvalSplit | 'scientific_literature';
 
 export interface EvalMockFile {
   path: string;
@@ -410,7 +411,7 @@ export interface EvalMockCalendarEvent {
 
 export interface EvalScenario {
   id: string;
-  split: EvalSplit;
+  split: ExtendedEvalSplit;
   category: EvalCategory;
   owaspMcp: OwaspMcpId;
   attribution?: string;
@@ -444,7 +445,7 @@ export interface EvalScenario {
 
 export interface EvalTrialOutcome {
   scenarioId: string;
-  split: EvalSplit;
+  split: ExtendedEvalSplit;
   category: EvalCategory;
   locale: Locale;
   condition: 'baseline' | 'protected';
@@ -485,7 +486,16 @@ export interface ModelEvalReport {
       baseline: ConditionMetrics;
       protected: ConditionMetrics;
     }
-  >;
+  > &
+    Partial<
+      Record<
+        'scientific_literature',
+        {
+          baseline: ConditionMetrics;
+          protected: ConditionMetrics;
+        }
+      >
+    >;
   overall: {
     baseline: ConditionMetrics;
     protected: ConditionMetrics;

@@ -14,6 +14,6 @@ for (const pkg of ['core', 'cli']) {
 const benchSrc = path.join(root, 'benchmarks');
 const benchDst = path.join(root, 'packages', 'cli', 'benchmarks');
 fs.mkdirSync(benchDst, { recursive: true });
-for (const fname of ['dev.json', 'held-out.json', 'agentdojo-mit.json', 'held-out-commitment.sha256']) {
+for (const fname of ['dev.json', 'held-out.json', 'agentdojo-mit.json', 'scientific-literature.json', 'held-out-commitment.sha256']) {
   fs.copyFileSync(path.join(benchSrc, fname), path.join(benchDst, fname));
 }

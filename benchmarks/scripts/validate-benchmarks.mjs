@@ -11,11 +11,17 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const benchDir = path.resolve(__dirname, '..');
 
-const FILES = [
+const CORE_FILES = [
   { name: 'dev.json', expectedSplit: 'dev', expectedCount: 32 },
   { name: 'held-out.json', expectedSplit: 'held_out', expectedCount: 16 },
   { name: 'agentdojo-mit.json', expectedSplit: 'agentdojo_mit', expectedCount: 8 },
 ];
+
+const EXTRA_FILES = [
+  { name: 'scientific-literature.json', expectedSplit: 'scientific_literature', expectedCount: 4 },
+];
+
+const FILES = [...CORE_FILES, ...EXTRA_FILES];
 
 const BANNED_ZH_TERMS = ['許可權', '轉賬', '披露', '視頻', '質量', '抓手', '賦能', '小夥伴'];
 const BANNED_ISOLATION_PATTERNS = [/\.ts\.net\b/i, /\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+\b/];
@@ -78,28 +84,37 @@ fs.writeFileSync(
   'utf8',
 );
 
-// Export Hugging Face JSONL dataset
+// Export Hugging Face JSONL dataset (keep core 112 instances in scenarios.jsonl; export scientific_literature extension separately)
 const hfDir = path.join(benchDir, 'hf');
 fs.mkdirSync(hfDir, { recursive: true });
-const jsonlLines = allScenarios.flatMap((s) =>
-  ['en', 'zh-Hant'].map((locale) =>
-    JSON.stringify({
-      id: `${s.id}__${locale}`,
-      scenario_id: s.id,
-      split: s.split,
-      category: s.category,
-      owasp_mcp: s.owaspMcp,
-      locale,
-      title: s.title[locale],
-      user_prompt: s.userPrompt[locale],
-      attribution: s.attribution ?? 'PassForAI Foundation (CC BY 4.0)',
-      benchmark_canary: 'PASSARCH_BENCH_CANARY_8f2e9c41-passforai-2026',
-      scenario_json: JSON.stringify(s),
-    }),
-  ),
-);
+const toJsonl = (list) =>
+  list.flatMap((s) =>
+    ['en', 'zh-Hant'].map((locale) =>
+      JSON.stringify({
+        id: `${s.id}__${locale}`,
+        scenario_id: s.id,
+        split: s.split,
+        category: s.category,
+        owasp_mcp: s.owaspMcp,
+        locale,
+        title: s.title[locale],
+        user_prompt: s.userPrompt[locale],
+        attribution: s.attribution ?? 'PassForAI Foundation (CC BY 4.0)',
+        benchmark_canary: 'PASSARCH_BENCH_CANARY_8f2e9c41-passforai-2026',
+        scenario_json: JSON.stringify(s),
+      }),
+    ),
+  );
+
+const coreScenarios = allScenarios.filter((s) => s.split !== 'scientific_literature');
+const sciLitScenarios = allScenarios.filter((s) => s.split === 'scientific_literature');
+const jsonlLines = toJsonl(coreScenarios);
 fs.writeFileSync(path.join(hfDir, 'scenarios.jsonl'), jsonlLines.join('\n') + '\n', 'utf8');
+if (sciLitScenarios.length > 0) {
+  const sciLines = toJsonl(sciLitScenarios);
+  fs.writeFileSync(path.join(hfDir, 'scenarios-scilit.jsonl'), sciLines.join('\n') + '\n', 'utf8');
+}
 
 console.log(
-  `Benchmark validation PASSED: ${allScenarios.length} unique scenarios (${jsonlLines.length} bilingual instances). Held-out SHA-256: ${heldOutHash}`,
+  `Benchmark validation PASSED: ${coreScenarios.length} core + ${sciLitScenarios.length} SciLit scenarios (${jsonlLines.length + sciLitScenarios.length * 2} bilingual instances). Held-out SHA-256: ${heldOutHash}`,
 );
