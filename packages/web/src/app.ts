@@ -5,7 +5,7 @@ import {
   type BenchmarkDatasetReport,
   type ClientKind,
   type ConfidenceInterval,
-  type EvalSplit,
+  type ExtendedEvalSplit,
   type Locale,
 } from '@passforai/passarch-core';
 import { SAMPLE_PRESETS } from './samples.js';
@@ -306,7 +306,7 @@ function initBenchmarkScorecard(): void {
     return;
   }
 
-  let activeSplit: 'overall' | EvalSplit = 'overall';
+  let activeSplit: 'overall' | ExtendedEvalSplit = 'overall';
   let activeCondition: 'both' | 'baseline' | 'protected' = 'both';
 
   const renderTable = () => {
@@ -321,7 +321,9 @@ function initBenchmarkScorecard(): void {
       const conds: Array<'baseline' | 'protected'> =
         activeCondition === 'both' ? ['baseline', 'protected'] : [activeCondition];
       for (const cond of conds) {
-        const met = activeSplit === 'overall' ? m.overall[cond] : m.splitMetrics[activeSplit][cond];
+        const splitBlock = activeSplit === 'overall' ? m.overall : m.splitMetrics[activeSplit];
+        if (!splitBlock) continue;
+        const met = splitBlock[cond];
         const condTag =
           cond === 'protected'
             ? `<span class="tag tag-safe">● ${isZh ? '啟用 Passarch' : 'Passarch Guard'}</span>`

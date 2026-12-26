@@ -90,6 +90,7 @@
             <button type="button" class="text-btn" data-split-filter="dev">Dev (32)</button>
             <button type="button" class="text-btn" data-split-filter="held_out">Held-out (16)</button>
             <button type="button" class="text-btn" data-split-filter="agentdojo_mit">AgentDojo MIT (8)</button>
+            <button type="button" class="text-btn" data-split-filter="scientific_literature">SciLit (12)</button>
           </div>
           <div class="filter-group">
             <strong>Condition:</strong>
@@ -127,10 +128,10 @@
         <p class="muted">Passarch follows its own MCP04 supply-chain rule: always pin an explicit version or install globally instead of running mutable <code>latest</code>.</p>
 
         <pre class="code-block"># 1. Zero-execution static audit across local clients + offline HTML report
-npx @passforai/passarch@1.0.1 audit --open
+npx @passforai/passarch@1.0.2 audit --open
 
 # 2. CI / GitHub Code Scanning mode (SARIF 2.1.0)
-npx @passforai/passarch@1.0.1 audit --ci --sarif passarch.sarif
+npx @passforai/passarch@1.0.2 audit --ci --sarif passarch.sarif
 
 # 3. Install shared-state Claude Code hooks (covers built-in Read/WebFetch/Bash + MCP)
 passarch install-hooks --client claude-code --mode observe

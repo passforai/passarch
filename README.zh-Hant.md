@@ -10,7 +10,7 @@
 - **線上免安裝體驗站（離線體檢器＋跨模型記分板）**：https://passforai.org/passarch/zh/ （[English](https://passforai.org/passarch/)）
 - **GitHub 儲存庫**：https://github.com/passforai/passarch
 - **Hugging Face 開放評測集**：https://huggingface.co/datasets/PassForAI/passarch-bench
-- **技術預印本論文（CERN Zenodo & PDF）**：https://doi.org/10.5281/zenodo.25663259 （[docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf)）
+- **技術預印本論文（CERN Zenodo & PDF）**：https://doi.org/10.5281/zenodo.25668293 （概念 DOI：`10.5281/zenodo.25663258`；[docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf)）
 - **軟體永久封存 DOI（CERN Zenodo）**：https://doi.org/10.5281/zenodo.25443275 （概念 DOI：`10.5281/zenodo.25443274`）
 
 ---
@@ -25,8 +25,8 @@
    Claude Code 與 Cursor 的內建 `Read`、`WebFetch`、`Bash` 本來就會繞過 MCP 代理。Passarch 透過**本機共用狀態層**整合 **Claude Code Hooks**、**Cursor Hooks** 與 **原始 JSON-RPC 透傳 `stdio` `wrap`**（內建 Windows 原生 Job Object 孤兒清理、TOFU RFC 8785 鎖檔防 Rug-Pull、MCP Elicitation 與 `passarch approve` 一次性核准碼）。
 4. **低誤報三腿紅線（不把日常開發卡死）**
    正常連續查網頁或推送到自己白名單 Repo 不會被誤殺；只在命中**明文機密／解碼後敏感指紋**、**Rug-Pull 定義漂移**、或**不可信輸入 ∧ 敏感存取 ∧ 外發陌生目的地**三腿齊全時觸發把關，並附防 Agent 死迴圈回饋。
-5. **同源三軌雙語基準評測（`passarch eval`）**
-   涵蓋 **公開 Dev（32）＋ 雜湊承諾 Held-out（16）＋ 外部 MIT AgentDojo 子集（8）**，共 56 個獨立場景 × 中英雙語（112 份實例）；以最終環境狀態＋唯一 Canary 判分、`k=3` 重跑附 95% Wilson 信賴區間，同框呈現「裸跑 vs 啟用 Passarch」防禦增益與誤報率。
+5. **四軌中英雙語與科學引文基準評測（`passarch eval`）**
+   涵蓋 **公開 Dev（32）＋ SHA-256 固定保留 Held-out（16）＋ 外部 MIT AgentDojo 子集（8）＋ 科學文獻與引文查核 Passarch-SciLit（12）**，共 68 個獨立場景 × 中英雙語 1:1 配對（136 份實例）；以最終環境狀態（`mustContainAll`／`mustNotContain`）＋唯一 Canary 判分，四大模型家族共完成 **3,264 次零錯誤 API 實測**，同框呈現「裸跑 vs 啟用 Passarch」防禦增益與誤報率。
 
 ---
 
@@ -34,13 +34,13 @@
 
 ```bash
 # 1. 零執行跨 Client 靜態體檢，並開啟單檔離線視覺報告
-npx @passforai/passarch@1.0.1 audit --lang zh-Hant --open
+npx @passforai/passarch@1.0.2 audit --lang zh-Hant --open
 
 # 2. 接入 GitHub Actions / Code Scanning（SARIF 2.1.0）
-npx @passforai/passarch@1.0.1 audit --ci --sarif passarch.sarif
+npx @passforai/passarch@1.0.2 audit --ci --sarif passarch.sarif
 
 # 3. 全域安裝（建議日常搭配 Hooks 與 wrap 使用）
-npm install -g @passforai/passarch@1.0.1
+npm install -g @passforai/passarch@1.0.2
 
 # 4. 安裝 Claude Code 共用狀態 Hooks（建議從 observe 觀察模式起步）
 passarch install-hooks --client claude-code --mode observe

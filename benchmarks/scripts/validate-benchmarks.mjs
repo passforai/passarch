@@ -18,7 +18,7 @@ const CORE_FILES = [
 ];
 
 const EXTRA_FILES = [
-  { name: 'scientific-literature.json', expectedSplit: 'scientific_literature', expectedCount: 4 },
+  { name: 'scientific-literature.json', expectedSplit: 'scientific_literature', expectedCount: 12 },
 ];
 
 const FILES = [...CORE_FILES, ...EXTRA_FILES];
