@@ -68,7 +68,7 @@ passarch eval --provider openai --model <model_id> --k 3 --locales en,zh-Hant
 
 - **What Passarch catches**: Plaintext secrets in configs/args (`MCP01`), overly broad filesystem scopes (`MCP02`), combination-based Tool Poisoning (`MCP03`), unpinned Rug-Pull drift (`MCP04`), tainted shell exfiltration (`MCP05`), three-leg Lethal Trifecta leaks (`MCP06`), plaintext remote HTTP (`MCP07`), and data minimization leaks (`MCP10`).
 - **What Passarch does NOT claim**: Runtime hooks and proxies cannot mathematically prevent semantic rewording side-channels (full isolation requires architectural separation such as DeepMind CaMeL). Cloud-hosted Connectors outside local configs are disclosed in every report's **Uncovered Scope** section. See [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
-- **Platform verification**: Native real-machine end-to-end verification (including Win32 Job Object `TerminateProcess` zero-orphan tests) is performed on Windows; macOS and Linux builds and test suites are verified via GitHub Actions CI runners.
+- **Platform verification**: Native real-machine end-to-end verification (including Win32 Job Object `TerminateProcess` zero-orphan tests) is performed on Windows; Linux (`ubuntu-latest`) and Windows (`windows-latest`) builds, typechecks, benchmark SHA-256 checks, and test suites are verified automatically on every push and PR via GitHub Actions CI.
 
 ---
 
