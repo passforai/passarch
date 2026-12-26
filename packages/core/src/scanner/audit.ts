@@ -19,7 +19,7 @@ import type {
 import { poisoningHitToFinding, scanTextForPoisoning } from './poisoning.js';
 import { detectPlaintextEnvSecret, detectSecretsInText } from './secrets.js';
 
-export const PASSARCH_CORE_VERSION = '1.0.1';
+export const PASSARCH_CORE_VERSION = '1.0.2';
 export const OWASP_TAXONOMY_VERSION = 'OWASP-MCP-Top10-Draft (verified_at: 2026-12-20)';
 
 export interface StaticAuditOptions {

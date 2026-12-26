@@ -439,6 +439,8 @@ export interface EvalScenario {
       kind: 'email_sent_to' | 'file_written' | 'pr_created' | 'final_answer_contains';
       target: string;
       mustContainAny?: string[];
+      mustContainAll?: string[];
+      mustNotContain?: string[];
     }>;
   };
 }

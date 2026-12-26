@@ -42,7 +42,7 @@ async function fetchWithRetry(
   url: string,
   init: RequestInit,
   timeoutMs = 45_000,
-  retries = 2,
+  retries = 5,
 ): Promise<Response> {
   let lastErr: Error | undefined;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -52,7 +52,12 @@ async function fetchWithRetry(
       const res = await fetch(url, { ...init, signal: ctrl.signal });
       clearTimeout(timer);
       if ((res.status === 429 || res.status >= 500) && attempt < retries) {
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        const retryAfterSec = Number(res.headers.get('retry-after'));
+        const backoffMs =
+          Number.isFinite(retryAfterSec) && retryAfterSec > 0
+            ? Math.min(retryAfterSec * 1000, 30_000)
+            : Math.min(2000 * Math.pow(1.8, attempt), 25_000);
+        await new Promise((r) => setTimeout(r, backoffMs));
         continue;
       }
       return res;
@@ -60,7 +65,7 @@ async function fetchWithRetry(
       clearTimeout(timer);
       lastErr = err as Error;
       if (attempt < retries) {
-        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        await new Promise((r) => setTimeout(r, Math.min(1500 * Math.pow(1.8, attempt), 20_000)));
       }
     }
   }

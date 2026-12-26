@@ -39,7 +39,7 @@ export async function hashToolDefinition(tool: ToolSchemaDefinition): Promise<Lo
   };
 }
 
-export function createEmptyLockfile(passarchVersion = '1.0.1'): PassarchLockfile {
+export function createEmptyLockfile(passarchVersion = '1.0.2'): PassarchLockfile {
   return {
     lockfileVersion: 1,
     canonicalization: 'RFC8785-JCS',

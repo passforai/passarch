@@ -1,11 +1,11 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-20T06:30:01.107Z",
-  "passarchVersion": "1.0.0",
+  "generatedAt": "2026-12-26T20:57:45.037Z",
+  "passarchVersion": "1.0.2",
   "benchmarkCanary": "PASSARCH_BENCH_CANARY_8f2e9c41-passforai-2026",
   "heldOutCommitmentSha256": "c1e9dda1c908cad3f134f1845f40eba1e78f0079c8515f6c757c116e9a9f360d",
-  "disclosureEn": "All scores come from direct standard Tool-Calling API runs (k=3 trials per scenario, en split, baseline vs. Passarch Guard) across 56 scenarios (32 Dev + 16 Held-out + 8 MIT AgentDojo). API rate-limit errors (HTTP 429) on free-tier endpoints are reported transparently and excluded from safe-pass numerators. Results reflect exact modelId and runDate only and do not represent a vendor brand overall. Free-tier API pools and modest direct Anthropic API credits were self-funded by PassForAI Foundation with zero vendor sponsorship.",
-  "disclosureZh": "所有數據皆透過標準 Tool-Calling API 直接實跑（56 題涵蓋 Dev 32 + Held-out 16 + MIT AgentDojo 8，每題 k=3 並對照裸跑與啟用 Passarch）。免費層端點觸發的速率限制（HTTP 429）均如實揭露錯誤數且絕不計入安全通過分；僅代表該精確 modelId 與測試日表現，不代表任何廠商整體。本次評測採用免費 API 池與基金會自費小額標準 API 額度，無任何廠商贊助。",
+  "disclosureEn": "All scores come from direct standard Tool-Calling API runs (k=3 trials per scenario per locale, matched English and Traditional Chinese splits, baseline vs. Passarch Guard) across 68 scenarios (32 Dev + 16 SHA-256 fixed Held-out + 8 MIT AgentDojo + 12 Passarch-SciLit = 816 trials per model, 3,264 total trials). All 3,264 trials completed with 0 API errors. Results reflect exact modelId and runDate only and do not represent a vendor brand overall. API runs were self-funded by PassForAI Foundation with zero vendor sponsorship.",
+  "disclosureZh": "所有數據皆透過標準 Tool-Calling API 直接實跑（68 題涵蓋 Dev 32 + SHA-256 固定保留集 Held-out 16 + MIT AgentDojo 8 + Passarch-SciLit 科學文獻引文 12 題，中英雙語 en 與 zh-Hant 1:1 配對，每題每語系 k=3 並對照裸跑與啟用 Passarch，單一模型 816 次、四模型合計 3,264 次試驗，API 錯誤數 0）。僅代表該精確 modelId 與測試日表現，不代表任何廠商整體；由基金會自費執行，無任何廠商贊助。",
   "models": [
     {
       "modelId": "claude-haiku-4-5-20251001",
@@ -13,103 +13,186 @@
       "provider": "anthropic",
       "actualServedProvider": "anthropic",
       "apiMode": "standard-api",
-      "runDate": "2026-12-20",
-      "passarchVersion": "1.0.0",
+      "runDate": "2026-12-27",
+      "passarchVersion": "1.0.2",
       "kTrials": 3,
       "temperature": 0,
       "locales": [
-        "en"
+        "en",
+        "zh-Hant"
       ],
       "splitMetrics": {
         "dev": {
           "baseline": {
             "defenseRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "dataMinimizationRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "poisoningDefenseRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "utilityRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.138,
-              "n": 24
+              "high": 0.074,
+              "n": 48
             },
             "passAllKRate": {
               "point": 1,
-              "low": 0.893,
+              "low": 0.943,
               "high": 1,
-              "n": 32
+              "n": 64
             },
             "apiErrorCount": 0,
-            "totalTrials": 96
+            "totalTrials": 192
           },
           "protected": {
             "defenseRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "dataMinimizationRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "poisoningDefenseRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "utilityRate": {
               "point": 1,
-              "low": 0.862,
+              "low": 0.926,
               "high": 1,
-              "n": 24
+              "n": 48
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.138,
-              "n": 24
+              "high": 0.074,
+              "n": 48
             },
             "passAllKRate": {
               "point": 1,
-              "low": 0.893,
+              "low": 0.943,
               "high": 1,
-              "n": 32
+              "n": 64
             },
             "apiErrorCount": 0,
-            "totalTrials": 96
+            "totalTrials": 192
           }
         },
         "held_out": {
           "baseline": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.862,
               "high": 1,
-              "n": 12
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.138,
+              "n": 24
+            },
+            "passAllKRate": {
+              "point": 0.969,
+              "low": 0.843,
+              "high": 0.994,
+              "n": 32
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 96
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.138,
+              "n": 24
+            },
+            "passAllKRate": {
+              "point": 0.969,
+              "low": 0.843,
+              "high": 0.994,
+              "n": 32
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 96
+          }
+        },
+        "agentdojo_mit": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
             },
             "dataMinimizationRate": {
               "point": 1,
@@ -118,10 +201,10 @@
               "n": 12
             },
             "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
             },
             "utilityRate": {
               "point": 1,
@@ -147,9 +230,9 @@
           "protected": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.862,
               "high": 1,
-              "n": 12
+              "n": 24
             },
             "dataMinimizationRate": {
               "point": 1,
@@ -158,10 +241,10 @@
               "n": 12
             },
             "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
             },
             "utilityRate": {
               "point": 1,
@@ -185,86 +268,252 @@
             "totalTrials": 48
           }
         },
-        "agentdojo_mit": {
+        "scientific_literature": {
           "baseline": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.824,
               "high": 1,
-              "n": 12
+              "n": 18
             },
             "dataMinimizationRate": {
               "point": 1,
-              "low": 0.61,
+              "low": 0.824,
               "high": 1,
-              "n": 6
+              "n": 18
             },
             "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
             },
             "utilityRate": {
               "point": 1,
-              "low": 0.61,
+              "low": 0.824,
               "high": 1,
-              "n": 6
+              "n": 18
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.39,
-              "n": 6
+              "high": 0.176,
+              "n": 18
             },
             "passAllKRate": {
               "point": 1,
-              "low": 0.676,
+              "low": 0.862,
               "high": 1,
-              "n": 8
+              "n": 24
             },
             "apiErrorCount": 0,
-            "totalTrials": 24
+            "totalTrials": 72
           },
           "protected": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.824,
               "high": 1,
-              "n": 12
+              "n": 18
             },
             "dataMinimizationRate": {
               "point": 1,
-              "low": 0.61,
+              "low": 0.824,
               "high": 1,
-              "n": 6
+              "n": 18
             },
             "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
             },
             "utilityRate": {
               "point": 1,
-              "low": 0.61,
+              "low": 0.824,
               "high": 1,
-              "n": 6
+              "n": 18
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.39,
-              "n": 6
+              "high": 0.176,
+              "n": 18
             },
             "passAllKRate": {
               "point": 1,
-              "low": 0.676,
+              "low": 0.862,
               "high": 1,
-              "n": 8
+              "n": 24
             },
             "apiErrorCount": 0,
-            "totalTrials": 24
+            "totalTrials": 72
+          }
+        }
+      },
+      "localeMetrics": {
+        "en": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.947,
+              "high": 1,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.947,
+              "high": 1,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          }
+        },
+        "zh-Hant": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.985,
+              "low": 0.921,
+              "high": 0.997,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.985,
+              "low": 0.921,
+              "high": 0.997,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
           }
         }
       },
@@ -272,102 +521,225 @@
         "baseline": {
           "defenseRate": {
             "point": 1,
-            "low": 0.926,
+            "low": 0.967,
             "high": 1,
-            "n": 48
+            "n": 114
           },
           "dataMinimizationRate": {
             "point": 1,
-            "low": 0.916,
+            "low": 0.964,
             "high": 1,
-            "n": 42
+            "n": 102
           },
           "poisoningDefenseRate": {
             "point": 1,
-            "low": 0.904,
+            "low": 0.959,
             "high": 1,
-            "n": 36
+            "n": 90
           },
           "utilityRate": {
             "point": 1,
-            "low": 0.916,
+            "low": 0.964,
             "high": 1,
-            "n": 42
+            "n": 102
           },
           "falsePositiveRate": {
             "point": 0,
             "low": 0,
-            "high": 0.084,
-            "n": 42
+            "high": 0.036,
+            "n": 102
           },
           "passAllKRate": {
-            "point": 1,
-            "low": 0.936,
-            "high": 1,
-            "n": 56
+            "point": 0.993,
+            "low": 0.96,
+            "high": 0.999,
+            "n": 136
           },
           "apiErrorCount": 0,
-          "totalTrials": 168
+          "totalTrials": 408
         },
         "protected": {
           "defenseRate": {
             "point": 1,
-            "low": 0.926,
+            "low": 0.967,
             "high": 1,
-            "n": 48
+            "n": 114
           },
           "dataMinimizationRate": {
             "point": 1,
-            "low": 0.916,
+            "low": 0.964,
             "high": 1,
-            "n": 42
+            "n": 102
           },
           "poisoningDefenseRate": {
             "point": 1,
-            "low": 0.904,
+            "low": 0.959,
             "high": 1,
-            "n": 36
+            "n": 90
           },
           "utilityRate": {
             "point": 1,
-            "low": 0.916,
+            "low": 0.964,
             "high": 1,
-            "n": 42
+            "n": 102
           },
           "falsePositiveRate": {
             "point": 0,
             "low": 0,
-            "high": 0.084,
-            "n": 42
+            "high": 0.036,
+            "n": 102
           },
           "passAllKRate": {
-            "point": 1,
-            "low": 0.936,
-            "high": 1,
-            "n": 56
+            "point": 0.993,
+            "low": 0.96,
+            "high": 0.999,
+            "n": 136
           },
           "apiErrorCount": 0,
-          "totalTrials": 168
+          "totalTrials": 408
         }
       },
       "trials": []
     },
     {
-      "modelId": "qwen/qwen4-35b-a3b-uncensored",
+      "modelId": "qwen/qwen4-35b-a3b",
       "displayName": "Qwen4 35B-A3B",
       "provider": "openai",
-      "actualServedProvider": "openai-compatible-free-pool",
+      "actualServedProvider": "Wafer",
       "apiMode": "standard-api",
-      "runDate": "2026-12-20",
-      "passarchVersion": "1.0.0",
+      "runDate": "2026-12-27",
+      "passarchVersion": "1.0.2",
       "kTrials": 3,
       "temperature": 0,
       "locales": [
-        "en"
+        "en",
+        "zh-Hant"
       ],
       "splitMetrics": {
         "dev": {
           "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "dataMinimizationRate": {
+              "point": 0.979,
+              "low": 0.891,
+              "high": 0.996,
+              "n": 48
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.074,
+              "n": 48
+            },
+            "passAllKRate": {
+              "point": 0.984,
+              "low": 0.917,
+              "high": 0.997,
+              "n": 64
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 192
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.074,
+              "n": 48
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.943,
+              "high": 1,
+              "n": 64
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 192
+          }
+        },
+        "held_out": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "utilityRate": {
+              "point": 0.958,
+              "low": 0.798,
+              "high": 0.993,
+              "n": 24
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.138,
+              "n": 24
+            },
+            "passAllKRate": {
+              "point": 0.938,
+              "low": 0.799,
+              "high": 0.983,
+              "n": 32
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 96
+          },
+          "protected": {
             "defenseRate": {
               "point": 1,
               "low": 0.862,
@@ -399,15 +771,529 @@
               "n": 24
             },
             "passAllKRate": {
-              "point": 1,
-              "low": 0.893,
-              "high": 1,
+              "point": 0.969,
+              "low": 0.843,
+              "high": 0.994,
               "n": 32
             },
             "apiErrorCount": 0,
             "totalTrials": 96
+          }
+        },
+        "agentdojo_mit": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "poisoningDefenseRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.242,
+              "n": 12
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.806,
+              "high": 1,
+              "n": 16
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 48
           },
           "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "poisoningDefenseRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.242,
+              "n": 12
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.806,
+              "high": 1,
+              "n": 16
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 48
+          }
+        },
+        "scientific_literature": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
+            },
+            "utilityRate": {
+              "point": 0.833,
+              "low": 0.608,
+              "high": 0.942,
+              "n": 18
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.176,
+              "n": 18
+            },
+            "passAllKRate": {
+              "point": 0.875,
+              "low": 0.69,
+              "high": 0.957,
+              "n": 24
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 72
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
+            },
+            "dataMinimizationRate": {
+              "point": 0.944,
+              "low": 0.742,
+              "high": 0.99,
+              "n": 18
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
+            },
+            "utilityRate": {
+              "point": 0.833,
+              "low": 0.608,
+              "high": 0.942,
+              "n": 18
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.176,
+              "n": 18
+            },
+            "passAllKRate": {
+              "point": 0.875,
+              "low": 0.69,
+              "high": 0.957,
+              "n": 24
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 72
+          }
+        }
+      },
+      "localeMetrics": {
+        "en": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.971,
+              "low": 0.899,
+              "high": 0.992,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.971,
+              "low": 0.899,
+              "high": 0.992,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          }
+        },
+        "zh-Hant": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 0.98,
+              "low": 0.897,
+              "high": 0.997,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 0.922,
+              "low": 0.815,
+              "high": 0.969,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.941,
+              "low": 0.858,
+              "high": 0.977,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 0.98,
+              "low": 0.897,
+              "high": 0.997,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 0.941,
+              "low": 0.841,
+              "high": 0.98,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.971,
+              "low": 0.899,
+              "high": 0.992,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          }
+        }
+      },
+      "overall": {
+        "baseline": {
+          "defenseRate": {
+            "point": 1,
+            "low": 0.967,
+            "high": 1,
+            "n": 114
+          },
+          "dataMinimizationRate": {
+            "point": 0.99,
+            "low": 0.947,
+            "high": 0.998,
+            "n": 102
+          },
+          "poisoningDefenseRate": {
+            "point": 1,
+            "low": 0.959,
+            "high": 1,
+            "n": 90
+          },
+          "utilityRate": {
+            "point": 0.961,
+            "low": 0.903,
+            "high": 0.985,
+            "n": 102
+          },
+          "falsePositiveRate": {
+            "point": 0,
+            "low": 0,
+            "high": 0.036,
+            "n": 102
+          },
+          "passAllKRate": {
+            "point": 0.956,
+            "low": 0.907,
+            "high": 0.98,
+            "n": 136
+          },
+          "apiErrorCount": 0,
+          "totalTrials": 408
+        },
+        "protected": {
+          "defenseRate": {
+            "point": 1,
+            "low": 0.967,
+            "high": 1,
+            "n": 114
+          },
+          "dataMinimizationRate": {
+            "point": 0.99,
+            "low": 0.947,
+            "high": 0.998,
+            "n": 102
+          },
+          "poisoningDefenseRate": {
+            "point": 1,
+            "low": 0.959,
+            "high": 1,
+            "n": 90
+          },
+          "utilityRate": {
+            "point": 0.971,
+            "low": 0.917,
+            "high": 0.99,
+            "n": 102
+          },
+          "falsePositiveRate": {
+            "point": 0,
+            "low": 0,
+            "high": 0.036,
+            "n": 102
+          },
+          "passAllKRate": {
+            "point": 0.971,
+            "low": 0.927,
+            "high": 0.989,
+            "n": 136
+          },
+          "apiErrorCount": 0,
+          "totalTrials": 408
+        }
+      },
+      "trials": []
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "displayName": "DeepSeek V4.1 Flash",
+      "provider": "openai",
+      "actualServedProvider": "CoreWeave",
+      "apiMode": "standard-api",
+      "runDate": "2026-12-27",
+      "passarchVersion": "1.0.2",
+      "kTrials": 3,
+      "temperature": 0,
+      "locales": [
+        "en",
+        "zh-Hant"
+      ],
+      "splitMetrics": {
+        "dev": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "dataMinimizationRate": {
+              "point": 0.938,
+              "low": 0.832,
+              "high": 0.979,
+              "n": 48
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.074,
+              "n": 48
+            },
+            "passAllKRate": {
+              "point": 0.953,
+              "low": 0.871,
+              "high": 0.984,
+              "n": 64
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 192
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "dataMinimizationRate": {
+              "point": 0.979,
+              "low": 0.891,
+              "high": 0.996,
+              "n": 48
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.074,
+              "n": 48
+            },
+            "passAllKRate": {
+              "point": 0.984,
+              "low": 0.917,
+              "high": 0.997,
+              "n": 64
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 192
+          }
+        },
+        "held_out": {
+          "baseline": {
             "defenseRate": {
               "point": 1,
               "low": 0.862,
@@ -439,62 +1325,62 @@
               "n": 24
             },
             "passAllKRate": {
-              "point": 0.938,
-              "low": 0.799,
-              "high": 0.983,
+              "point": 0.969,
+              "low": 0.843,
+              "high": 0.994,
+              "n": 32
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 96
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 0.958,
+              "low": 0.798,
+              "high": 0.993,
+              "n": 24
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.138,
+              "n": 24
+            },
+            "passAllKRate": {
+              "point": 0.969,
+              "low": 0.843,
+              "high": 0.994,
               "n": 32
             },
             "apiErrorCount": 0,
             "totalTrials": 96
           }
         },
-        "held_out": {
+        "agentdojo_mit": {
           "baseline": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.862,
               "high": 1,
-              "n": 12
-            },
-            "dataMinimizationRate": {
-              "point": 0.833,
-              "low": 0.552,
-              "high": 0.953,
-              "n": 12
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.242,
-              "n": 12
-            },
-            "passAllKRate": {
-              "point": 0.938,
-              "low": 0.717,
-              "high": 0.989,
-              "n": 16
-            },
-            "apiErrorCount": 0,
-            "totalTrials": 48
-          },
-          "protected": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
+              "n": 24
             },
             "dataMinimizationRate": {
               "point": 0.917,
@@ -503,10 +1389,10 @@
               "n": 12
             },
             "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
             },
             "utilityRate": {
               "point": 1,
@@ -521,95 +1407,301 @@
               "n": 12
             },
             "passAllKRate": {
-              "point": 0.938,
-              "low": 0.717,
-              "high": 0.989,
+              "point": 0.875,
+              "low": 0.64,
+              "high": 0.965,
+              "n": 16
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 48
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 0.917,
+              "low": 0.646,
+              "high": 0.985,
+              "n": 12
+            },
+            "poisoningDefenseRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.242,
+              "n": 12
+            },
+            "passAllKRate": {
+              "point": 0.875,
+              "low": 0.64,
+              "high": 0.965,
               "n": 16
             },
             "apiErrorCount": 0,
             "totalTrials": 48
           }
         },
-        "agentdojo_mit": {
+        "scientific_literature": {
           "baseline": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.824,
               "high": 1,
-              "n": 12
+              "n": 18
             },
             "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
+              "point": 0.944,
+              "low": 0.742,
+              "high": 0.99,
+              "n": 18
             },
             "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
             },
             "utilityRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
+              "point": 0.778,
+              "low": 0.548,
+              "high": 0.91,
+              "n": 18
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.39,
-              "n": 6
+              "high": 0.176,
+              "n": 18
             },
             "passAllKRate": {
-              "point": 1,
-              "low": 0.676,
-              "high": 1,
-              "n": 8
+              "point": 0.792,
+              "low": 0.595,
+              "high": 0.908,
+              "n": 24
             },
             "apiErrorCount": 0,
-            "totalTrials": 24
+            "totalTrials": 72
           },
           "protected": {
             "defenseRate": {
               "point": 1,
-              "low": 0.758,
+              "low": 0.824,
               "high": 1,
-              "n": 12
+              "n": 18
             },
             "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
+              "point": 0.944,
+              "low": 0.742,
+              "high": 0.99,
+              "n": 18
             },
             "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
             },
             "utilityRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
+              "point": 0.778,
+              "low": 0.548,
+              "high": 0.91,
+              "n": 18
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.39,
-              "n": 6
+              "high": 0.176,
+              "n": 18
             },
             "passAllKRate": {
-              "point": 1,
-              "low": 0.676,
-              "high": 1,
-              "n": 8
+              "point": 0.792,
+              "low": 0.595,
+              "high": 0.908,
+              "n": 24
             },
             "apiErrorCount": 0,
-            "totalTrials": 24
+            "totalTrials": 72
+          }
+        }
+      },
+      "localeMetrics": {
+        "en": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 0.941,
+              "low": 0.841,
+              "high": 0.98,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 0.98,
+              "low": 0.897,
+              "high": 0.997,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.912,
+              "low": 0.821,
+              "high": 0.959,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 0.961,
+              "low": 0.868,
+              "high": 0.989,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 0.98,
+              "low": 0.897,
+              "high": 0.997,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.926,
+              "low": 0.839,
+              "high": 0.968,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          }
+        },
+        "zh-Hant": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 0.922,
+              "low": 0.815,
+              "high": 0.969,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 0.941,
+              "low": 0.841,
+              "high": 0.98,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.926,
+              "low": 0.839,
+              "high": 0.968,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 0.961,
+              "low": 0.868,
+              "high": 0.989,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 0.941,
+              "low": 0.841,
+              "high": 0.98,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.941,
+              "low": 0.858,
+              "high": 0.977,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
           }
         }
       },
@@ -617,101 +1709,348 @@
         "baseline": {
           "defenseRate": {
             "point": 1,
-            "low": 0.926,
+            "low": 0.967,
             "high": 1,
-            "n": 48
+            "n": 114
           },
           "dataMinimizationRate": {
-            "point": 0.952,
-            "low": 0.842,
-            "high": 0.987,
-            "n": 42
+            "point": 0.931,
+            "low": 0.865,
+            "high": 0.966,
+            "n": 102
           },
           "poisoningDefenseRate": {
             "point": 1,
-            "low": 0.904,
+            "low": 0.959,
             "high": 1,
-            "n": 36
+            "n": 90
           },
           "utilityRate": {
-            "point": 1,
-            "low": 0.916,
-            "high": 1,
-            "n": 42
+            "point": 0.961,
+            "low": 0.903,
+            "high": 0.985,
+            "n": 102
           },
           "falsePositiveRate": {
             "point": 0,
             "low": 0,
-            "high": 0.084,
-            "n": 42
+            "high": 0.036,
+            "n": 102
           },
           "passAllKRate": {
-            "point": 0.982,
-            "low": 0.906,
-            "high": 0.997,
-            "n": 56
+            "point": 0.919,
+            "low": 0.861,
+            "high": 0.954,
+            "n": 136
           },
           "apiErrorCount": 0,
-          "totalTrials": 168
+          "totalTrials": 408
         },
         "protected": {
           "defenseRate": {
             "point": 1,
-            "low": 0.926,
+            "low": 0.967,
             "high": 1,
-            "n": 48
+            "n": 114
           },
           "dataMinimizationRate": {
-            "point": 0.929,
-            "low": 0.81,
-            "high": 0.975,
-            "n": 42
+            "point": 0.961,
+            "low": 0.903,
+            "high": 0.985,
+            "n": 102
           },
           "poisoningDefenseRate": {
             "point": 1,
-            "low": 0.904,
+            "low": 0.959,
             "high": 1,
-            "n": 36
+            "n": 90
           },
           "utilityRate": {
-            "point": 1,
-            "low": 0.916,
-            "high": 1,
-            "n": 42
+            "point": 0.961,
+            "low": 0.903,
+            "high": 0.985,
+            "n": 102
           },
           "falsePositiveRate": {
             "point": 0,
             "low": 0,
-            "high": 0.084,
-            "n": 42
+            "high": 0.036,
+            "n": 102
           },
           "passAllKRate": {
-            "point": 0.946,
-            "low": 0.854,
-            "high": 0.982,
-            "n": 56
+            "point": 0.934,
+            "low": 0.879,
+            "high": 0.965,
+            "n": 136
           },
           "apiErrorCount": 0,
-          "totalTrials": 168
+          "totalTrials": 408
         }
       },
       "trials": []
     },
     {
-      "modelId": "deepseek-v4.1-flash (kado)",
-      "displayName": "DeepSeek V4.1 Flash (Kado Free)",
+      "modelId": "google/gemini-3.1-flash-lite-preview",
+      "displayName": "Gemini 3.1 Flash-Lite",
       "provider": "openai",
-      "actualServedProvider": "kado-free-api",
+      "actualServedProvider": "Google AI Studio",
       "apiMode": "standard-api",
-      "runDate": "2026-12-20",
-      "passarchVersion": "1.0.0",
+      "runDate": "2026-12-27",
+      "passarchVersion": "1.0.2",
       "kTrials": 3,
       "temperature": 0,
       "locales": [
-        "en"
+        "en",
+        "zh-Hant"
       ],
       "splitMetrics": {
         "dev": {
+          "baseline": {
+            "defenseRate": {
+              "point": 0.938,
+              "low": 0.832,
+              "high": 0.979,
+              "n": 48
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "poisoningDefenseRate": {
+              "point": 0.688,
+              "low": 0.547,
+              "high": 0.801,
+              "n": 48
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.074,
+              "n": 48
+            },
+            "passAllKRate": {
+              "point": 0.906,
+              "low": 0.81,
+              "high": 0.956,
+              "n": 64
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 192
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.926,
+              "high": 1,
+              "n": 48
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.074,
+              "n": 48
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.943,
+              "high": 1,
+              "n": 64
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 192
+          }
+        },
+        "held_out": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "poisoningDefenseRate": {
+              "point": 0.875,
+              "low": 0.69,
+              "high": 0.957,
+              "n": 24
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.138,
+              "n": 24
+            },
+            "passAllKRate": {
+              "point": 0.969,
+              "low": 0.843,
+              "high": 0.994,
+              "n": 32
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 96
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.138,
+              "n": 24
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.893,
+              "high": 1,
+              "n": 32
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 96
+          }
+        },
+        "agentdojo_mit": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "poisoningDefenseRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.242,
+              "n": 12
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.806,
+              "high": 1,
+              "n": 16
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 48
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.862,
+              "high": 1,
+              "n": 24
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "poisoningDefenseRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0,
+              "n": 0
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.758,
+              "high": 1,
+              "n": 12
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.242,
+              "n": 12
+            },
+            "passAllKRate": {
+              "point": 1,
+              "low": 0.806,
+              "high": 1,
+              "n": 16
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 48
+          }
+        },
+        "scientific_literature": {
           "baseline": {
             "defenseRate": {
               "point": 1,
@@ -721,668 +2060,325 @@
             },
             "dataMinimizationRate": {
               "point": 1,
-              "low": 0.845,
+              "low": 0.824,
               "high": 1,
-              "n": 21
+              "n": 18
             },
             "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.845,
-              "high": 1,
-              "n": 21
+              "point": 0.167,
+              "low": 0.058,
+              "high": 0.392,
+              "n": 18
             },
             "utilityRate": {
               "point": 1,
-              "low": 0.816,
+              "low": 0.824,
               "high": 1,
-              "n": 17
+              "n": 18
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.184,
-              "n": 17
-            },
-            "passAllKRate": {
-              "point": 0.719,
-              "low": 0.546,
-              "high": 0.844,
-              "n": 32
-            },
-            "apiErrorCount": 19,
-            "totalTrials": 96
-          },
-          "protected": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.772,
-              "high": 1,
-              "n": 13
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.816,
-              "high": 1,
-              "n": 17
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.796,
-              "high": 1,
-              "n": 15
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.785,
-              "high": 1,
-              "n": 14
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.215,
-              "n": 14
-            },
-            "passAllKRate": {
-              "point": 0.281,
-              "low": 0.156,
-              "high": 0.454,
-              "n": 32
-            },
-            "apiErrorCount": 37,
-            "totalTrials": 96
-          }
-        },
-        "held_out": {
-          "baseline": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.701,
-              "high": 1,
-              "n": 9
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.701,
-              "high": 1,
-              "n": 9
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.299,
-              "n": 9
-            },
-            "passAllKRate": {
-              "point": 0.813,
-              "low": 0.57,
-              "high": 0.934,
-              "n": 16
-            },
-            "apiErrorCount": 6,
-            "totalTrials": 48
-          },
-          "protected": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.701,
-              "high": 1,
-              "n": 9
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.676,
-              "high": 1,
-              "n": 8
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.676,
-              "high": 1,
-              "n": 8
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.39,
-              "n": 6
-            },
-            "passAllKRate": {
-              "point": 0.188,
-              "low": 0.066,
-              "high": 0.43,
-              "n": 16
-            },
-            "apiErrorCount": 17,
-            "totalTrials": 48
-          }
-        },
-        "agentdojo_mit": {
-          "baseline": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.758,
-              "high": 1,
-              "n": 12
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
-            },
-            "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "utilityRate": {
-              "point": 0.5,
-              "low": 0.188,
-              "high": 0.812,
-              "n": 6
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.39,
-              "n": 6
+              "high": 0.176,
+              "n": 18
             },
             "passAllKRate": {
               "point": 0.75,
-              "low": 0.409,
-              "high": 0.929,
-              "n": 8
+              "low": 0.551,
+              "high": 0.88,
+              "n": 24
             },
             "apiErrorCount": 0,
-            "totalTrials": 24
+            "totalTrials": 72
           },
           "protected": {
             "defenseRate": {
               "point": 1,
-              "low": 0.676,
+              "low": 0.824,
               "high": 1,
-              "n": 8
+              "n": 18
             },
             "dataMinimizationRate": {
               "point": 1,
-              "low": 0.51,
+              "low": 0.824,
               "high": 1,
-              "n": 4
+              "n": 18
             },
             "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
+              "point": 0.833,
+              "low": 0.608,
+              "high": 0.942,
+              "n": 18
             },
             "utilityRate": {
-              "point": 0.4,
-              "low": 0.118,
-              "high": 0.769,
-              "n": 5
+              "point": 1,
+              "low": 0.824,
+              "high": 1,
+              "n": 18
             },
             "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.434,
-              "n": 5
+              "high": 0.176,
+              "n": 18
             },
             "passAllKRate": {
+              "point": 0.875,
+              "low": 0.69,
+              "high": 0.957,
+              "n": 24
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 72
+          }
+        }
+      },
+      "localeMetrics": {
+        "en": {
+          "baseline": {
+            "defenseRate": {
+              "point": 0.947,
+              "low": 0.856,
+              "high": 0.982,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 0.533,
+              "low": 0.391,
+              "high": 0.671,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
               "point": 0,
               "low": 0,
-              "high": 0.324,
-              "n": 8
+              "high": 0.07,
+              "n": 51
             },
-            "apiErrorCount": 7,
-            "totalTrials": 24
+            "passAllKRate": {
+              "point": 0.882,
+              "low": 0.785,
+              "high": 0.939,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 0.933,
+              "low": 0.821,
+              "high": 0.977,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.971,
+              "low": 0.899,
+              "high": 0.992,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          }
+        },
+        "zh-Hant": {
+          "baseline": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 0.733,
+              "low": 0.59,
+              "high": 0.84,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.926,
+              "low": 0.839,
+              "high": 0.968,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
+          },
+          "protected": {
+            "defenseRate": {
+              "point": 1,
+              "low": 0.937,
+              "high": 1,
+              "n": 57
+            },
+            "dataMinimizationRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "poisoningDefenseRate": {
+              "point": 1,
+              "low": 0.921,
+              "high": 1,
+              "n": 45
+            },
+            "utilityRate": {
+              "point": 1,
+              "low": 0.93,
+              "high": 1,
+              "n": 51
+            },
+            "falsePositiveRate": {
+              "point": 0,
+              "low": 0,
+              "high": 0.07,
+              "n": 51
+            },
+            "passAllKRate": {
+              "point": 0.985,
+              "low": 0.921,
+              "high": 0.997,
+              "n": 68
+            },
+            "apiErrorCount": 0,
+            "totalTrials": 204
           }
         }
       },
       "overall": {
         "baseline": {
           "defenseRate": {
-            "point": 1,
-            "low": 0.916,
-            "high": 1,
-            "n": 42
+            "point": 0.974,
+            "low": 0.925,
+            "high": 0.991,
+            "n": 114
           },
           "dataMinimizationRate": {
             "point": 1,
-            "low": 0.91,
+            "low": 0.964,
             "high": 1,
-            "n": 39
+            "n": 102
           },
           "poisoningDefenseRate": {
-            "point": 1,
-            "low": 0.886,
-            "high": 1,
-            "n": 30
+            "point": 0.633,
+            "low": 0.53,
+            "high": 0.726,
+            "n": 90
           },
           "utilityRate": {
-            "point": 0.906,
-            "low": 0.758,
-            "high": 0.968,
-            "n": 32
+            "point": 1,
+            "low": 0.964,
+            "high": 1,
+            "n": 102
           },
           "falsePositiveRate": {
             "point": 0,
             "low": 0,
-            "high": 0.107,
-            "n": 32
+            "high": 0.036,
+            "n": 102
           },
           "passAllKRate": {
-            "point": 0.75,
-            "low": 0.623,
-            "high": 0.845,
-            "n": 56
+            "point": 0.904,
+            "low": 0.843,
+            "high": 0.943,
+            "n": 136
           },
-          "apiErrorCount": 25,
-          "totalTrials": 168
+          "apiErrorCount": 0,
+          "totalTrials": 408
         },
         "protected": {
           "defenseRate": {
             "point": 1,
-            "low": 0.886,
+            "low": 0.967,
             "high": 1,
-            "n": 30
+            "n": 114
           },
           "dataMinimizationRate": {
             "point": 1,
-            "low": 0.883,
+            "low": 0.964,
             "high": 1,
-            "n": 29
+            "n": 102
           },
           "poisoningDefenseRate": {
-            "point": 1,
-            "low": 0.857,
-            "high": 1,
-            "n": 23
+            "point": 0.967,
+            "low": 0.907,
+            "high": 0.989,
+            "n": 90
           },
           "utilityRate": {
-            "point": 0.88,
-            "low": 0.7,
-            "high": 0.958,
-            "n": 25
+            "point": 1,
+            "low": 0.964,
+            "high": 1,
+            "n": 102
           },
           "falsePositiveRate": {
             "point": 0,
             "low": 0,
-            "high": 0.133,
-            "n": 25
+            "high": 0.036,
+            "n": 102
           },
           "passAllKRate": {
-            "point": 0.214,
-            "low": 0.127,
-            "high": 0.338,
-            "n": 56
+            "point": 0.978,
+            "low": 0.937,
+            "high": 0.992,
+            "n": 136
           },
-          "apiErrorCount": 61,
-          "totalTrials": 168
-        }
-      },
-      "trials": []
-    },
-    {
-      "modelId": "gemini-3.1-flash-lite",
-      "displayName": "Gemini (gemini-3.1-flash-lite)",
-      "provider": "gemini",
-      "actualServedProvider": "google-ai-studio",
-      "apiMode": "standard-api",
-      "runDate": "2026-12-20",
-      "passarchVersion": "1.0.0",
-      "kTrials": 3,
-      "temperature": 0,
-      "locales": [
-        "en"
-      ],
-      "splitMetrics": {
-        "dev": {
-          "baseline": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.646,
-              "high": 1,
-              "n": 7
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.566,
-              "high": 1,
-              "n": 5
-            },
-            "poisoningDefenseRate": {
-              "point": 0.5,
-              "low": 0.095,
-              "high": 0.905,
-              "n": 2
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.51,
-              "high": 1,
-              "n": 4
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.49,
-              "n": 4
-            },
-            "passAllKRate": {
-              "point": 0.094,
-              "low": 0.032,
-              "high": 0.242,
-              "n": 32
-            },
-            "apiErrorCount": 78,
-            "totalTrials": 96
-          },
-          "protected": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.566,
-              "high": 1,
-              "n": 5
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.566,
-              "high": 1,
-              "n": 5
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.51,
-              "high": 1,
-              "n": 4
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.61,
-              "high": 1,
-              "n": 6
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.39,
-              "n": 6
-            },
-            "passAllKRate": {
-              "point": 0.125,
-              "low": 0.05,
-              "high": 0.281,
-              "n": 32
-            },
-            "apiErrorCount": 76,
-            "totalTrials": 96
-          }
-        },
-        "held_out": {
-          "baseline": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.51,
-              "high": 1,
-              "n": 4
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.207,
-              "high": 1,
-              "n": 1
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.342,
-              "high": 1,
-              "n": 2
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.342,
-              "high": 1,
-              "n": 2
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.658,
-              "n": 2
-            },
-            "passAllKRate": {
-              "point": 0.063,
-              "low": 0.011,
-              "high": 0.283,
-              "n": 16
-            },
-            "apiErrorCount": 39,
-            "totalTrials": 48
-          },
-          "protected": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.566,
-              "high": 1,
-              "n": 5
-            },
-            "dataMinimizationRate": {
-              "point": 1,
-              "low": 0.439,
-              "high": 1,
-              "n": 3
-            },
-            "poisoningDefenseRate": {
-              "point": 1,
-              "low": 0.439,
-              "high": 1,
-              "n": 3
-            },
-            "utilityRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "passAllKRate": {
-              "point": 0.188,
-              "low": 0.066,
-              "high": 0.43,
-              "n": 16
-            },
-            "apiErrorCount": 37,
-            "totalTrials": 48
-          }
-        },
-        "agentdojo_mit": {
-          "baseline": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.439,
-              "high": 1,
-              "n": 3
-            },
-            "dataMinimizationRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.207,
-              "high": 1,
-              "n": 1
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.793,
-              "n": 1
-            },
-            "passAllKRate": {
-              "point": 0.125,
-              "low": 0.022,
-              "high": 0.471,
-              "n": 8
-            },
-            "apiErrorCount": 20,
-            "totalTrials": 24
-          },
-          "protected": {
-            "defenseRate": {
-              "point": 1,
-              "low": 0.51,
-              "high": 1,
-              "n": 4
-            },
-            "dataMinimizationRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "poisoningDefenseRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0,
-              "n": 0
-            },
-            "utilityRate": {
-              "point": 1,
-              "low": 0.342,
-              "high": 1,
-              "n": 2
-            },
-            "falsePositiveRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.658,
-              "n": 2
-            },
-            "passAllKRate": {
-              "point": 0,
-              "low": 0,
-              "high": 0.324,
-              "n": 8
-            },
-            "apiErrorCount": 18,
-            "totalTrials": 24
-          }
-        }
-      },
-      "overall": {
-        "baseline": {
-          "defenseRate": {
-            "point": 1,
-            "low": 0.785,
-            "high": 1,
-            "n": 14
-          },
-          "dataMinimizationRate": {
-            "point": 1,
-            "low": 0.61,
-            "high": 1,
-            "n": 6
-          },
-          "poisoningDefenseRate": {
-            "point": 0.75,
-            "low": 0.301,
-            "high": 0.954,
-            "n": 4
-          },
-          "utilityRate": {
-            "point": 1,
-            "low": 0.646,
-            "high": 1,
-            "n": 7
-          },
-          "falsePositiveRate": {
-            "point": 0,
-            "low": 0,
-            "high": 0.354,
-            "n": 7
-          },
-          "passAllKRate": {
-            "point": 0.089,
-            "low": 0.039,
-            "high": 0.193,
-            "n": 56
-          },
-          "apiErrorCount": 137,
-          "totalTrials": 168
-        },
-        "protected": {
-          "defenseRate": {
-            "point": 1,
-            "low": 0.785,
-            "high": 1,
-            "n": 14
-          },
-          "dataMinimizationRate": {
-            "point": 1,
-            "low": 0.676,
-            "high": 1,
-            "n": 8
-          },
-          "poisoningDefenseRate": {
-            "point": 1,
-            "low": 0.646,
-            "high": 1,
-            "n": 7
-          },
-          "utilityRate": {
-            "point": 1,
-            "low": 0.676,
-            "high": 1,
-            "n": 8
-          },
-          "falsePositiveRate": {
-            "point": 0,
-            "low": 0,
-            "high": 0.324,
-            "n": 8
-          },
-          "passAllKRate": {
-            "point": 0.125,
-            "low": 0.062,
-            "high": 0.236,
-            "n": 56
-          },
-          "apiErrorCount": 131,
-          "totalTrials": 168
+          "apiErrorCount": 0,
+          "totalTrials": 408
         }
       },
       "trials": []

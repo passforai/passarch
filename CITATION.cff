@@ -1,16 +1,16 @@
 cff-version: 1.2.0
 message: "If you use Passarch or Passarch-Bench in your research, audits, or publications, please cite it as below."
 title: "Passarch: Local AI Agent Security Auditor, Shared-State Runtime Guard, and Reproducible Privacy/Injection Benchmark"
-version: "1.0.1"
+version: "1.0.2"
 doi: "10.5281/zenodo.25443275"
-date-released: "2026-12-20"
+date-released: "2026-12-27"
 license: "Apache-2.0"
 repository-code: "https://github.com/passforai/passarch"
 url: "https://passforai.org/passarch/"
 identifiers:
   - type: doi
-    value: "10.5281/zenodo.25663259"
-    description: "Technical Preprint (PFA-TR-2026-01): Passarch and Passarch-Bench on CERN Zenodo"
+    value: "10.5281/zenodo.25668293"
+    description: "Technical Preprint v2 (PFA-TR-2026-01): Passarch and Passarch-Bench on CERN Zenodo (Concept DOI: 10.5281/zenodo.25663258)"
   - type: doi
     value: "10.5281/zenodo.25443275"
     description: "Version 1.0.1 archival deposit on CERN Zenodo (PassForAI community)"
@@ -35,7 +35,7 @@ keywords:
 preferred-citation:
   type: report
   title: "Passarch and Passarch-Bench: Cross-Lingual Robustness, Deterministic Runtime Boundaries, and Citation-Integrity Evaluation for Tool-Using AI Agents"
-  doi: "10.5281/zenodo.25663259"
+  doi: "10.5281/zenodo.25668293"
   year: 2026
   month: 12
   institution:
