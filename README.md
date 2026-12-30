@@ -1,6 +1,7 @@
 # Passarch
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18470/badge)](https://www.bestpractices.dev/projects/18470)
+[![Empirical Audit DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25784405.svg)](https://doi.org/10.5281/zenodo.25784405)
 [![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25668293.svg)](https://doi.org/10.5281/zenodo.25668293)
 [![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25443275.svg)](https://doi.org/10.5281/zenodo.25443275)
 
@@ -11,7 +12,8 @@
 - **Web Experience (100% Browser-Local Inspector & Model Scorecard)**: https://passforai.org/passarch/ ([繁體中文](https://passforai.org/passarch/zh/))
 - **Source Code**: https://github.com/passforai/passarch
 - **Benchmark Dataset (Hugging Face)**: https://huggingface.co/datasets/PassForAI/passarch-bench
-- **Technical Preprint (PDF & CERN Zenodo)**: https://doi.org/10.5281/zenodo.25668293 (Concept DOI: `10.5281/zenodo.25663258`; [docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf))
+- **Wild Empirical Study (`PFA-TR-2027-01`, N = 989 MCP Servers, CERN Zenodo)**: https://doi.org/10.5281/zenodo.25784405 (Concept DOI: `10.5281/zenodo.25784404`; [research/mcp-wild/PFA-TR-2027-01-Passarch-Wild.md](research/mcp-wild/PFA-TR-2027-01-Passarch-Wild.md))
+- **Technical Preprint (`PFA-TR-2026-01`, PDF & CERN Zenodo)**: https://doi.org/10.5281/zenodo.25668293 (Concept DOI: `10.5281/zenodo.25663258`; [docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf))
 - **Archival Software DOI (CERN Zenodo)**: https://doi.org/10.5281/zenodo.25443275 (Concept DOI: `10.5281/zenodo.25443274`)
 - **Chinese README**: [README.zh-Hant.md](README.zh-Hant.md)
 

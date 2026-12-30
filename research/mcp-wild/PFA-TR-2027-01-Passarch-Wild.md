@@ -1,9 +1,10 @@
 # Passarch-Wild: An Empirical Security Audit of 989 Public Model Context Protocol (MCP) Servers in the Wild
 
-**Technical Report `PFA-TR-2027-01` (Preprint Draft v1.0)**
-**Date:** December 30, 2026
-**Author:** Bao-Wen Chen (ORCID: `0009-0005-4326-0069`)
-**Affiliation:** PassForAI Foundation, Sheridan, Wyoming, USA (`https://passforai.org/research/`)
+**Technical Report `PFA-TR-2027-01` (Preprint v1.0)**  
+**DOI:** `10.5281/zenodo.25784405` (Concept DOI: `10.5281/zenodo.25784404`, https://zenodo.org/records/25784405)  
+**Date:** December 30, 2026  
+**Author:** Bao-Wen Chen (ORCID: `0009-0005-4326-0069`)  
+**Affiliation:** PassForAI Foundation, Sheridan, Wyoming, USA (`https://passforai.org/research/`)  
 **Artifact & Code:** `https://github.com/passforai/passarch` (MIT License)
 
 ---
@@ -37,7 +38,7 @@ To ground MCP security engineering in empirical reality, we answer three researc
 ## 2. Corpus Construction & Reproducibility
 
 ### 2.1 Multi-Source Discovery
-On **December 30, 2026 (UTC)**, we collected candidate repositories across three independent public registries using [collect_corpus.py](./collect_corpus.py):
+On **December 30, 2026 (UTC)**, we collected candidate repositories across three independent public registries using `collect_corpus.py`:
 1. **Official MCP Registry API** (`https://registry.modelcontextprotocol.io/v0.1/servers`): 230 unique GitHub repositories across 30 paginated responses.
 2. **npm Registry Search API** (`mcp-server`, `model-context-protocol`): 724 unique GitHub repositories extracted from package `repository` metadata.
 3. **GitHub Search API** (12 orthogonal language and star-tier slices covering `topic:mcp-server`, `topic:model-context-protocol`, `"mcp-server"`, and `fastmcp`): 3,435 unique non-fork, non-archived repositories.

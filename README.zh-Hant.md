@@ -1,6 +1,7 @@
 # Passarch（繁體中文說明）
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18470/badge)](https://www.bestpractices.dev/projects/18470)
+[![Empirical Audit DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25784405.svg)](https://doi.org/10.5281/zenodo.25784405)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25443275.svg)](https://doi.org/10.5281/zenodo.25443275)
 
 **100% 本機離線的 AI Agent 安全體檢器、共用狀態執行期把關工具（Claude Code / Cursor Hooks ＋ stdio MCP 代理），以及獨立可重現的跨模型隱私與防注入評測基準。**
@@ -10,7 +11,8 @@
 - **線上免安裝體驗站（離線體檢器＋跨模型記分板）**：https://passforai.org/passarch/zh/ （[English](https://passforai.org/passarch/)）
 - **GitHub 儲存庫**：https://github.com/passforai/passarch
 - **Hugging Face 開放評測集**：https://huggingface.co/datasets/PassForAI/passarch-bench
-- **技術預印本論文（CERN Zenodo & PDF）**：https://doi.org/10.5281/zenodo.25668293 （概念 DOI：`10.5281/zenodo.25663258`；[docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf)）
+- **千案真實 MCP 實證安全研究（`PFA-TR-2027-01`，N = 989，CERN Zenodo）**：https://doi.org/10.5281/zenodo.25784405 （概念 DOI：`10.5281/zenodo.25784404`；[research/mcp-wild/PFA-TR-2027-01-Passarch-Wild.md](research/mcp-wild/PFA-TR-2027-01-Passarch-Wild.md)）
+- **技術預印本論文（`PFA-TR-2026-01`，CERN Zenodo & PDF）**：https://doi.org/10.5281/zenodo.25668293 （概念 DOI：`10.5281/zenodo.25663258`；[docs/papers/passarch-bench-2026.pdf](docs/papers/passarch-bench-2026.pdf)）
 - **軟體永久封存 DOI（CERN Zenodo）**：https://doi.org/10.5281/zenodo.25443275 （概念 DOI：`10.5281/zenodo.25443274`）
 
 ---
