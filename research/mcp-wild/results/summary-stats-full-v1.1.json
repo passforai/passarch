@@ -1,0 +1,195 @@
+{
+  "rule_version": "wild-rules-v1.1",
+  "run_tag": "full-v1.1",
+  "generated_at_utc": "2026-12-30T07:38:55Z",
+  "elapsed_sec": 1183.6,
+  "total_attempted_repos": 1560,
+  "status_counts": {
+    "ok": 1200,
+    "skipped_oversize": 156,
+    "skipped_slow_fetch": 204
+  },
+  "scanned_ok_repos": 1200,
+  "excluded_intentional_vuln_labs": 2,
+  "verified_mcp_server_repos": 989,
+  "total_code_files_scanned": 128632,
+  "repos_with_any_code_finding": {
+    "count": 272,
+    "pct": 27.5,
+    "wilson_95_ci_pct": [
+      24.81,
+      30.37
+    ]
+  },
+  "repos_with_high_or_critical_finding": {
+    "count": 199,
+    "pct": 20.12,
+    "wilson_95_ci_pct": [
+      17.74,
+      22.73
+    ]
+  },
+  "prevalence_by_rule": {
+    "WILD-CMD": {
+      "affected_repos": 74,
+      "total_findings": 138,
+      "pct": 7.48,
+      "wilson_95_ci_pct": [
+        6.0,
+        9.29
+      ]
+    },
+    "WILD-PATH": {
+      "affected_repos": 53,
+      "total_findings": 116,
+      "pct": 5.36,
+      "wilson_95_ci_pct": [
+        4.12,
+        6.94
+      ]
+    },
+    "WILD-EVAL": {
+      "affected_repos": 69,
+      "total_findings": 153,
+      "pct": 6.98,
+      "wilson_95_ci_pct": [
+        5.55,
+        8.74
+      ]
+    },
+    "WILD-SQLI": {
+      "affected_repos": 60,
+      "total_findings": 158,
+      "pct": 6.07,
+      "wilson_95_ci_pct": [
+        4.74,
+        7.73
+      ]
+    },
+    "WILD-SSRF": {
+      "affected_repos": 47,
+      "total_findings": 101,
+      "pct": 4.75,
+      "wilson_95_ci_pct": [
+        3.59,
+        6.26
+      ]
+    },
+    "WILD-SECRET": {
+      "affected_repos": 6,
+      "total_findings": 15,
+      "pct": 0.61,
+      "wilson_95_ci_pct": [
+        0.28,
+        1.32
+      ]
+    },
+    "WILD-NET": {
+      "affected_repos": 15,
+      "total_findings": 15,
+      "pct": 1.52,
+      "wilson_95_ci_pct": [
+        0.92,
+        2.49
+      ]
+    },
+    "WILD-POISON-DESC": {
+      "affected_repos": 10,
+      "total_findings": 15,
+      "pct": 1.01,
+      "wilson_95_ci_pct": [
+        0.55,
+        1.85
+      ]
+    },
+    "WILD-SUPPLY-UNPINNED": {
+      "affected_repos": 442,
+      "total_findings": 442,
+      "pct": 44.69,
+      "wilson_95_ci_pct": [
+        41.62,
+        47.8
+      ]
+    }
+  },
+  "by_language_verified": {
+    "Go": 71,
+    "Python": 358,
+    "TypeScript": 424,
+    "JavaScript": 84,
+    "Rust": 52
+  },
+  "by_language_rule_hits": {
+    "Python": {
+      "WILD-EVAL": 37,
+      "WILD-CMD": 15,
+      "WILD-SUPPLY-UNPINNED": 133,
+      "WILD-SQLI": 39,
+      "WILD-PATH": 26,
+      "WILD-SSRF": 16,
+      "WILD-NET": 11,
+      "WILD-POISON-DESC": 2
+    },
+    "TypeScript": {
+      "WILD-SUPPLY-UNPINNED": 238,
+      "WILD-SSRF": 23,
+      "WILD-CMD": 49,
+      "WILD-SECRET": 6,
+      "WILD-POISON-DESC": 7,
+      "WILD-EVAL": 26,
+      "WILD-SQLI": 17,
+      "WILD-NET": 4,
+      "WILD-PATH": 21
+    },
+    "JavaScript": {
+      "WILD-SUPPLY-UNPINNED": 41,
+      "WILD-CMD": 9,
+      "WILD-PATH": 5,
+      "WILD-EVAL": 4,
+      "WILD-SQLI": 3,
+      "WILD-SSRF": 8,
+      "WILD-POISON-DESC": 1
+    },
+    "Rust": {
+      "WILD-EVAL": 2,
+      "WILD-SQLI": 1,
+      "WILD-SUPPLY-UNPINNED": 19
+    },
+    "Go": {
+      "WILD-SUPPLY-UNPINNED": 11,
+      "WILD-CMD": 1,
+      "WILD-PATH": 1
+    }
+  },
+  "by_star_tier": {
+    "1000+": {
+      "verified_repos": 228,
+      "any_code_finding": 74,
+      "any_code_pct": 32.46,
+      "high_or_critical": 60,
+      "high_or_critical_pct": 26.32
+    },
+    "100-999": {
+      "verified_repos": 641,
+      "any_code_finding": 164,
+      "any_code_pct": 25.59,
+      "high_or_critical": 114,
+      "high_or_critical_pct": 17.78
+    },
+    "20-99": {
+      "verified_repos": 28,
+      "any_code_finding": 7,
+      "any_code_pct": 25.0,
+      "high_or_critical": 5,
+      "high_or_critical_pct": 17.86
+    },
+    "0-19": {
+      "verified_repos": 92,
+      "any_code_finding": 27,
+      "any_code_pct": 29.35,
+      "high_or_critical": 20,
+      "high_or_critical_pct": 21.74
+    }
+  },
+  "high_star_triage_count": 156
+}

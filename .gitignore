@@ -13,3 +13,8 @@ packages/cli/README.md
 packages/core/dist/
 packages/core/README.md
 results/local-*.json
+research/mcp-wild/_repos/
+research/mcp-wild/_cache/
+research/mcp-wild/PRIVATE-*
+research/mcp-wild/results/repo-findings-*.jsonl
+research/mcp-wild/results/manual-validation-sample-*.json

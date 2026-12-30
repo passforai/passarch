@@ -1,0 +1,88 @@
+{
+  "collected_at_utc": "2026-12-30T07:08:37Z",
+  "elapsed_sec": 405.2,
+  "total_locked_repos": 1560,
+  "raw_official_registry_repos": 230,
+  "raw_npm_repos": 724,
+  "raw_github_search_repos": 3435,
+  "by_language": {
+    "TypeScript": 628,
+    "Python": 525,
+    "JavaScript": 160,
+    "Rust": 119,
+    "Go": 128
+  },
+  "by_source": {
+    "npm_registry": 221,
+    "github_search": 1350,
+    "official_mcp_registry": 84
+  },
+  "by_star_tier": {
+    "1000+": 467,
+    "100-999": 922,
+    "20-99": 30,
+    "0-19": 141
+  },
+  "top_10_by_stars": [
+    {
+      "repo": "deepseek-ai/deepseek-harness",
+      "stars": 302592,
+      "language": "TypeScript",
+      "sha": "c66d095128"
+    },
+    {
+      "repo": "n8n-io/n8n",
+      "stars": 216009,
+      "language": "TypeScript",
+      "sha": "4ed373457d"
+    },
+    {
+      "repo": "Panniantong/Agent-Reach",
+      "stars": 130713,
+      "language": "Python",
+      "sha": "6b0b283ef9"
+    },
+    {
+      "repo": "D4Vinci/Scrapling",
+      "stars": 111038,
+      "language": "Python",
+      "sha": "5ada7ab81b"
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "stars": 110411,
+      "language": "TypeScript",
+      "sha": "d27a931688"
+    },
+    {
+      "repo": "koala73/worldmonitor",
+      "stars": 96494,
+      "language": "TypeScript",
+      "sha": "ec03254cd2"
+    },
+    {
+      "repo": "mvanhorn/last30days-skill",
+      "stars": 88856,
+      "language": "Python",
+      "sha": "9e8da8e096"
+    },
+    {
+      "repo": "ruvnet/ruflo",
+      "stars": 85651,
+      "language": "TypeScript",
+      "sha": "30b91e8f1f"
+    },
+    {
+      "repo": "headroomlabs-ai/headroom",
+      "stars": 82781,
+      "language": "Python",
+      "sha": "ff9c40f918"
+    },
+    {
+      "repo": "upstash/context7",
+      "stars": 67142,
+      "language": "TypeScript",
+      "sha": "65ac339ddf"
+    }
+  ]
+}

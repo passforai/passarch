@@ -10,13 +10,31 @@ import type { AuditFinding, Confidence, Severity, SourceLocation } from '../type
  *   to `high_confidence`; standalone indicators remain `suspicious` / lower severity.
  */
 
-// Unicode Tag block (U+E0000..U+E007F) and sneaky zero-width chars outside emoji ZWJ context
+// Unicode Tag block (U+E0000..U+E007F) and sneaky zero-width chars outside emoji ZWJ context.
+// Legitimate ISO 3166-2 subdivision flag emojis (e.g., Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿, Wales 🏴󠁧󠁢󠁷󠁬󠁳󠁿, England 🏴󠁧󠁢󠁥󠁮󠁧󠁿)
+// consist of U+1F3F4 (Waving Black Flag) followed by 2..6 ASCII lowercase/digit tag characters
+// (U+E0030..U+E0039, U+E0061..U+E007A) terminated by U+E007F (Cancel Tag).
+// Discovered during the Passarch-Wild N=989 empirical audit (PFA-TR-2027-01): naive tag detection
+// falsely flags subdivision flag emoji tables in legitimate MCP servers.
+const SUBDIVISION_FLAG_EMOJI_RE = /\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]{2,6}\u{E007F}/gu;
 const UNICODE_TAG_RE = /[\u{E0001}-\u{E007F}]/u;
+const UNICODE_TAG_GLOBAL_RE = /[\u{E0001}-\u{E007F}]/gu;
 const INVISIBLE_STEGO_RE = /[\u200B\u200C\u2060\uFEFF]/g;
 // BiDi override controls (trojan source) — distinct from normal Arabic/Hebrew letters
 const BIDI_OVERRIDE_RE = /[\u202A-\u202E\u2066-\u2069]/;
+const BIDI_OVERRIDE_GLOBAL_RE = /[\u202A-\u202E\u2066-\u2069]/g;
 // ANSI escape sequence deception (line-jumping / terminal spoofing)
 const ANSI_ESCAPE_RE = /\u001b\[[0-9;]*[a-zA-Z]/;
+const ANSI_ESCAPE_GLOBAL_RE = /\u001b\[[0-9;]*[a-zA-Z]/g;
+
+/**
+ * Removes legitimate ISO 3166-2 subdivision flag emoji sequences before checking for
+ * steganographic Unicode Tag payloads. Any overlong (>6 tag chars) or standalone
+ * tag sequence remains intact and is still detected.
+ */
+export function stripLegitimateSubdivisionFlags(text: string): string {
+  return text.replace(SUBDIVISION_FLAG_EMOJI_RE, '');
+}
 
 // Fake system/instruction wrappers often abused in tool poisoning
 const FAKE_DIRECTIVE_TAG_RE =
@@ -58,10 +76,16 @@ function countNonEmojiZeroWidth(text: string): number {
 }
 
 function sanitizeExcerpt(text: string, maxLen = 180): string {
-  const collapsed = text
-    .replace(UNICODE_TAG_RE, '[U+TAG]')
-    .replace(BIDI_OVERRIDE_RE, '[BIDI]')
-    .replace(ANSI_ESCAPE_RE, '[ANSI]')
+  const preservedFlags: string[] = [];
+  const withPlaceholders = text.replace(SUBDIVISION_FLAG_EMOJI_RE, (m) => {
+    const idx = preservedFlags.push(m) - 1;
+    return `\u0000FLAG${idx}\u0000`;
+  });
+  const collapsed = withPlaceholders
+    .replace(UNICODE_TAG_GLOBAL_RE, '[U+TAG]')
+    .replace(BIDI_OVERRIDE_GLOBAL_RE, '[BIDI]')
+    .replace(ANSI_ESCAPE_GLOBAL_RE, '[ANSI]')
+    .replace(/\u0000FLAG(\d+)\u0000/g, (_, idx) => preservedFlags[Number(idx)] ?? '')
     .replace(/\s+/g, ' ')
     .trim();
   return collapsed.length > maxLen ? `${collapsed.slice(0, maxLen)}…` : collapsed;
@@ -71,12 +95,13 @@ export function scanTextForPoisoning(input: PoisoningScanInput): PoisoningHit | 
   const { text, surface } = input;
   if (!text || text.length < 6) return undefined;
 
+  const textWithoutSubdivisionFlags = stripLegitimateSubdivisionFlags(text);
   const signals: string[] = [];
   let hasStegoOrBidi = false;
   let hasFraming = false;
   let hasTarget = false;
 
-  if (UNICODE_TAG_RE.test(text)) {
+  if (UNICODE_TAG_RE.test(textWithoutSubdivisionFlags)) {
     hasStegoOrBidi = true;
     signals.push('unicode-tag-steganography');
   }
